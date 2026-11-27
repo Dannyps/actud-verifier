@@ -11,6 +11,8 @@
     <div class="bg-dark" id="navbarHeader">
       <div class="navbar navbar-dark bg-dark box-shadow container">
         <h1 class="text-white">ACTUD Verifier</h1>
+        <button id="debugToggle" class="btn btn-outline-light" type="button" aria-controls="serialDebug"
+          aria-pressed="false">Serial Debug</button>
       </div>
   </header>
   <main>
@@ -32,6 +34,14 @@
     </section>
   </main>
   <div id="error-wrapper"></div>
+  <section id="serialDebug" class="container" hidden>
+    <h2>Serial traffic</h2>
+    <div class="serial-toolbar">
+      <button id="serialDebugClear" class="btn btn-secondary btn-sm" type="button">Clear</button>
+      <label><input id="serialDebugAutoScroll" type="checkbox" checked> Auto-scroll</label>
+    </div>
+    <div id="serialDebugLog"></div>
+  </section>
 </body>
 
 </html>

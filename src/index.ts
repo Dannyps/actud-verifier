@@ -1,233 +1,280 @@
 import './style.css';
-import { ACTUD } from "./ACTUD/ACTUD";
-import { ACTUD2HTML } from './ACTUD/view/ACTUD.view';
 import bwipjs from "bwip-js";
-import 'bootstrap/dist/css/bootstrap.min.css';
-import '@popperjs/core/dist/cjs/popper.js';
-import 'bootstrap/dist/js/bootstrap.min.js';
-import { LineBreakTransformer } from './ACTUD/LineBreakTransformer';
+import { ArchiveStatus, InvoiceId, ScanArchive, ScanRecord } from './archive/ScanArchive';
+import { scanResultToHTML } from './ACTUD/view/ACTUD.view';
 import { SerialDebugLog } from './debug/SerialDebugLog';
+import { HistoryView } from './history/HistoryView';
+import { QrDialog } from './qr/QrDialog';
+import { processScan, ScanResult } from './scan/processScan';
+import { ConnectionState, SerialConnection } from './serial/SerialConnection';
 
 "use strict";
 
-/**
- * A panel which can be used to show a message while the code is being read.
- */
-let actudWrapper = document.getElementById('actud') as HTMLDivElement;
-let newActudWrapper = document.getElementById('new-actud') as HTMLDivElement;
-let newActudQRWrapper = document.getElementById('new-actud-qr') as HTMLDivElement;
-let errorWrapper = document.getElementById('error-wrapper') as HTMLDivElement;
-let useSerialPortButton = document.getElementById("serialPortActivator") as HTMLButtonElement;
+/** Where scans are saved, set at build time. Empty when the build has no backend. */
+declare const SCAN_API: string;
+const retryMs = 30000;
 
-let serialDebugLog = new SerialDebugLog(
-  document.getElementById('serialDebugLog') as HTMLDivElement,
-  document.getElementById('serialDebugAutoScroll') as HTMLInputElement);
+const exampleCode = "A:500000000*B:*C:PT*D:FT*E:N*F:20201123*G:FAC 1/19*H:0*I1:PT*I7:17.90*I8:4.12*N:4.12*O:22.02*Q:LJT/*R:2648";
 
-window.onload = async function () {
+const setupCodes = [
+  '%%Batt',
+  '%%Restore',
+  '$Set#Lang^11',
+  '%%ALLTIMSET',
+  '%%ALLTIM01',
+  '%%ALLTIM02',
+  '%%ALLTIM03',
+  '%%ALLTIM04',
+  '%%ALLTIM05',
+  '%%ALLTIM06'];
 
-  setupDebugScreen();
-
-  loadSupportQrCodes([
-    '%%Batt',
-    '%%Restore',
-    '$Set#Lang^11',
-    '%%ALLTIMSET',
-    '%%ALLTIM01',
-    '%%ALLTIM02',
-    '%%ALLTIM03',
-    '%%ALLTIM04',
-    '%%ALLTIM05',
-    '%%ALLTIM06']);
-
-  if ("serial" in navigator) {
-
-    navigator.serial.addEventListener("connect", (event) => {
-      serialDebugLog.event("Device connected");
-      useSerialPortButton.disabled = false;
-    });
-
-    navigator.serial.addEventListener("disconnect", async (event) => {
-      serialDebugLog.event("Device disconnected");
-      // Release the handle so the device can be reopened once it comes back.
-      if (event.target === activeSession?.port) {
-        await closeActiveSession();
-      }
-    });
-
-    useSerialPortButton.disabled = false;
-    
-
-  } else {
-    useSerialPortButton.disabled = true;
-    alert("Serial port is not supported in this browser or you're not accessing this app in a secure context (either localhost or HTTPS).");
-  }
-
-
-  useSerialPortButton.onclick = (async _ => {
-    if ("serial" in navigator) {
-      console.log("The Web Serial API is supported.");
-
-      // Drop any previous connection first, otherwise the port stays locked.
-      await closeActiveSession();
-
-      let port: SerialPort;
-      try {
-        port = await navigator.serial.requestPort();
-      } catch (error) {
-        // The user dismissed the port picker.
-        console.info(error);
-        serialDebugLog.event(`No port selected (${error.name}: ${error.message})`);
-        return;
-      }
-
-      try {
-        await port.open({ baudRate: 9600 });
-      } catch (error) {
-        alert(`Could not open the selected serial port (${error.name}: ${error.message}). Maybe it is already in use by another tab or program, or the device is in keyboard (HID) mode. See the console for more information.`);
-        console.error(error);
-        serialDebugLog.event(`Could not open port (${error.name}: ${error.message})`);
-        await port.close().catch(() => { });
-        return;
-      }
-      try {
-
-        serialDebugLog.resetDecoder();
-        serialDebugLog.event("Port opened at 9600 baud");
-
-        // Logs the raw bytes, before they are decoded and split into lines.
-        const debugTap = new TransformStream<Uint8Array, Uint8Array>({
-          transform(chunk, controller) {
-            serialDebugLog.received(chunk);
-            controller.enqueue(chunk);
-          }
-        });
-        const textDecoder = new TextDecoderStream();
-        const pipeClosed = Promise.all([
-          port.readable.pipeTo(debugTap.writable).catch(() => { }),
-          debugTap.readable.pipeTo(textDecoder.writable).catch(() => { })
-        ]);
-        const reader = textDecoder.readable.pipeThrough(new TransformStream(new LineBreakTransformer())).getReader();
-        activeSession = { port, reader, pipeClosed };
-        // Listen to data coming from the serial device.
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) {
-            break;
-          }
-          try {
-
-            let actud = loadQrCode(value, Date.now());
-            actudWrapper.innerHTML = ACTUD2HTML(actud);
-
-            if (actud && actud.body.BuyerVatNumber == undefined || actud?.body.BuyerVatNumber == "") {
-              actud.body.BuyerVatNumber = "999999990";
-            }
-            if (actud && actud.body.Vat3 == undefined || actud?.body.Vat3 == 0) {
-              actud.body.Vat3 = actud.body.TaxPayable.toString();
-            }
-
-            actud!.regenerateRaw();
-            newActudWrapper.innerHTML = ACTUD2HTML(actud);
-
-            let destinationCanvasWrapper = document.createElement('div');
-            let destinationCanvas = document.createElement('canvas');
-            bwipjs.toCanvas(destinationCanvas, { text: actud!.regeneratedInput, bcid: 'qrcode' });
-            destinationCanvasWrapper.appendChild(destinationCanvas);
-            newActudQRWrapper.textContent = '';
-            newActudQRWrapper.appendChild(destinationCanvasWrapper);
-          } catch (error) {
-            errorWrapper.appendChild(document.createElement('p')).innerText = error.message;
-            errorWrapper.appendChild(document.createElement('p')).innerHTML = `<pre>${value}</pre>`;
-          }
-        }
-      } catch (error) {
-        // Typically thrown when the device is unplugged or powers off mid-read.
-        console.error(error);
-        serialDebugLog.event(`Read failed (${error.name}: ${error.message})`);
-      } finally {
-        await closeActiveSession();
-      }
-
-
-    } else console.warn("The Web Serial API is not supported.");
-  });
+const statusTexts: Record<ConnectionState, string> = {
+  disconnected: 'Not connected',
+  connecting: 'Connecting…',
+  connected: 'Ready to scan'
 };
 
-
-type SerialSession = {
-  port: SerialPort,
-  reader: ReadableStreamDefaultReader<string>,
-  pipeClosed: Promise<unknown>
-};
-
-let activeSession: SerialSession | null = null;
-
-/**
- * Cancels the reader, waits for the streams to unwind and closes the port, so that it can be opened again.
- */
-async function closeActiveSession() {
-  const session = activeSession;
-  if (!session) {
-    return;
-  }
-  activeSession = null;
-
-  await session.reader.cancel().catch(() => { });
-  await session.pipeClosed;
-  await session.port.close()
-    .then(() => serialDebugLog.event("Port closed"))
-    .catch(error => {
-      console.warn(error);
-      serialDebugLog.event(`Could not close port (${error.name}: ${error.message})`);
-    });
+function byId<T extends HTMLElement = HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
 }
 
-/**
- * Wires up the button which switches between the main screen and the serial debug screen.
- */
-function setupDebugScreen() {
-  const toggle = document.getElementById('debugToggle') as HTMLButtonElement;
-  const debugScreen = document.getElementById('serialDebug') as HTMLElement;
-  const mainScreen = document.querySelector('main') as HTMLElement;
+window.onload = function () {
+  const resultWrapper = byId('result');
+  const emptyState = byId('emptyState');
+  const notice = byId('notice');
+  const connectButton = byId<HTMLButtonElement>('serialPortActivator');
+  const status = byId('connectionStatus');
+  const manualInput = byId<HTMLTextAreaElement>('manualInput');
 
-  toggle.onclick = () => {
-    const showDebug = debugScreen.hidden;
-    debugScreen.hidden = !showDebug;
-    mainScreen.hidden = showDebug;
-    errorWrapper.hidden = showDebug;
-    toggle.textContent = showDebug ? 'Back to Verifier' : 'Serial Debug';
-    toggle.setAttribute('aria-pressed', String(showDebug));
-    serialDebugLog.scrollToEnd();
+  const log = new SerialDebugLog(byId('serialDebugLog'), byId<HTMLInputElement>('serialDebugAutoScroll'));
+  let connectionState: ConnectionState = 'disconnected';
+  const qrDialog = new QrDialog();
+  /** The invoices read on this page, without repetitions, for cycling through their QR codes. */
+  const readCodes: string[] = [];
+  let currentCode = 0;
+
+  const connection = new SerialConnection(log, {
+    onState: state => {
+      connectionState = state;
+      status.setAttribute('data-state', state);
+      status.textContent = statusTexts[state];
+      connectButton.textContent = state === 'connected' ? 'Disconnect' : 'Connect scanner';
+      connectButton.disabled = state === 'connecting';
+    },
+    onLine: line => handleCode(line, 'scanner'),
+    onProblem: message => showNotice('Scanner problem', message)
+  });
+
+  function showNotice(title: string, message: string, detail?: string) {
+    byId('noticeTitle').textContent = title;
+    byId('noticeMessage').textContent = message;
+    // The detail is scanned data, so it must only ever be set as text.
+    const detailElement = byId('noticeDetail');
+    detailElement.textContent = detail ?? '';
+    detailElement.hidden = !detail;
+    notice.hidden = false;
+  }
+
+  function showResult(result: ScanResult) {
+    resultWrapper.innerHTML = scanResultToHTML(result);
+    const canvas = document.createElement('canvas');
+    bwipjs.toCanvas(canvas, { text: result.correctedCode, bcid: 'qrcode', scale: 5 });
+    byId('qrCode').appendChild(canvas);
+    currentCode = readCodes.map(code => processScan(code).correctedCode).indexOf(result.correctedCode);
+    if (currentCode < 0) {
+      currentCode = readCodes.push(result.originalCode) - 1;
+    }
+    resultWrapper.hidden = false;
+    emptyState.hidden = true;
+  }
+
+  const archive = SCAN_API
+    ? new ScanArchive(SCAN_API, localStorageOrNothing(), (url, init) => fetch(url, init), showArchiveStatus,
+      (invoice, earlier) => warnDuplicate(invoice, earlier.firstScannedAt, ' This scan was not saved again.'))
+    : null;
+
+  /** When each invoice was first read on this page, to warn even without a backend. */
+  const seenInvoices: Record<string, string> = Object.create(null);
+
+  function warnDuplicate(invoice: InvoiceId, firstScannedAt: string, outcome = '') {
+    showNotice('Already scanned',
+      `Invoice ${invoice.number} from seller ${invoice.sellerVatNumber} was first scanned on ${new Date(firstScannedAt).toLocaleString()}.${outcome}`);
+  }
+
+  /** @param source where the code came from, or null if it must not be saved. */
+  function handleCode(code: string, source: ScanRecord['source'] | null) {
+    // With a CR+LF terminator, the line feed ends up in front of the following code.
+    const raw = code.replace(/^\n/, '');
+    const record = (details: Omit<ScanRecord, 'source' | 'raw'>) => {
+      if (source) {
+        archive?.add({ source, raw, ...details });
+      }
+    };
+
+    notice.hidden = true;
+    try {
+      const result = processScan(code);
+      const invoice = { sellerVatNumber: result.invoice.sellerVatNumber, number: result.invoice.number };
+      record({ valid: true, corrected: result.correctedCode, invoice });
+      showResult(result);
+      if (source) {
+        const key = JSON.stringify(invoice);
+        if (seenInvoices[key]) {
+          warnDuplicate(invoice, seenInvoices[key]);
+        } else {
+          seenInvoices[key] = new Date().toISOString();
+        }
+      }
+    } catch (error) {
+      record({ valid: false, error: error.message });
+      // An older invoice must not be mistaken for the one just scanned.
+      resultWrapper.hidden = true;
+      resultWrapper.textContent = '';
+      emptyState.hidden = false;
+      showNotice('That code could not be read', error.message, code);
+    }
+  }
+
+  // The history needs the backend, so builds without one do not offer it.
+  const history = SCAN_API
+    ? new HistoryView(SCAN_API.replace(/[^/]*$/, 'history.php'), row => {
+      // Shown again without being saved.
+      handleCode(row.raw, null);
+      document.querySelector<HTMLButtonElement>('[data-screen="scanScreen"]')!.click();
+    }, (list, index) => qrDialog.open(list, index))
+    : null;
+  document.querySelector<HTMLButtonElement>('[data-screen="historyScreen"]')!.hidden = !history;
+  // Builds with a backend are served from the internal area, next to its list of services.
+  ['servicesLink', 'servicesSeparator', 'logoutLink'].forEach(id => byId(id).hidden = !SCAN_API);
+
+  setupTabs(screen => {
+    log.scrollToEnd();
+    if (screen === 'historyScreen') {
+      history?.reload();
+    }
+  });
+  loadSetupCodes(setupCodes);
+
+  byId('noticeClose').onclick = () => notice.hidden = true;
+  byId('serialDebugClear').onclick = () => log.clear();
+
+  byId<HTMLFormElement>('manualForm').onsubmit = event => {
+    event.preventDefault();
+    if (manualInput.value.trim()) {
+      handleCode(manualInput.value, manualInput.value === exampleCode ? null : 'paste');
+    }
+  };
+  byId('loadExample').onclick = () => {
+    manualInput.value = exampleCode;
+    handleCode(exampleCode, null);
   };
 
-  document.getElementById('serialDebugClear')!.onclick = () => serialDebugLog.clear();
-}
+  resultWrapper.onclick = async event => {
+    if ((event.target as HTMLElement).closest('[data-qr-open], #qrCode')) {
+      qrDialog.open({ codes: () => readCodes }, currentCode);
+      return;
+    }
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-copy]');
+    if (!button) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(byId(button.getAttribute('data-copy')!).textContent ?? '');
+      button.textContent = 'Copied';
+    } catch (error) {
+      console.warn(error);
+      button.textContent = 'Copy failed';
+    }
+  };
 
-function loadQrCode(input: string, start: number): ACTUD | null {
-  input = input.replace("\x00", "");
-  const actud = new ACTUD(input.trim(), {
-    ignoreErrors: false
-  });
-  return actud;
+  if (archive) {
+    // Sends whatever is left from before, and keeps trying while the server is unreachable.
+    archive.flush();
+    setInterval(() => archive.flush(), retryMs);
+    window.addEventListener('online', () => archive.flush());
+  }
+
+  if ("serial" in navigator) {
+    navigator.serial.addEventListener("connect", () => log.event("Device connected"));
+    navigator.serial.addEventListener("disconnect", async (event) => {
+      log.event("Device disconnected");
+      // Release the handle so the device can be reopened once it comes back.
+      if (connection.isUsing(event.target)) {
+        await connection.disconnect();
+        showNotice('Scanner disconnected', 'Plug the device back in and connect again.');
+      }
+    });
+    connectButton.onclick = () => connectionState === 'connected' ? connection.disconnect() : connection.connect();
+    connectButton.disabled = false;
+  } else {
+    status.textContent = 'Serial unavailable';
+    showNotice('Scanners cannot be used here', 'Serial ports are not supported in this browser, or the app is not running in a secure context (localhost or HTTPS). You can still paste a code below.');
+  }
 };
 
-function loadSupportQrCodes(codes: string[]) {
-  let qrCodesWrapper = document.getElementById('qrHelpers')!;
-  codes.forEach(code => {
-    let destinationCanvasWrapper = document.createElement('div');
-    let destinationCanvas = document.createElement('canvas');
-    let descriptionParagraph = document.createElement('p');
+function showArchiveStatus(status: ArchiveStatus) {
+  const element = byId('archiveStatus');
+  element.hidden = false;
+  element.classList.toggle('archive-problem', 'pending' in status);
 
-    descriptionParagraph.classList.add("centered");
+  if (!('pending' in status)) {
+    element.textContent = status.state === 'saving' ? 'Saving…' : 'All scans saved.';
+    return;
+  }
+  if (status.state === 'rejected') {
+    element.textContent = status.reason;
+    return;
+  }
+  element.textContent = `Not saved yet (${status.pending} waiting in this browser). ${status.reason} `;
+  if (status.state === 'login') {
+    // Opens in a new tab, so that the scanner stays connected in this one.
+    const link = element.appendChild(document.createElement('a'));
+    link.href = '/login.php';
+    link.target = '_blank';
+    link.textContent = 'Log in again';
+  }
+}
 
-    descriptionParagraph.innerText = code;
+/** Merely accessing localStorage throws when the browser blocks site data. */
+function localStorageOrNothing(): Pick<Storage, 'getItem' | 'setItem'> {
+  try {
+    return window.localStorage;
+  } catch (error) {
+    console.warn(error);
+    const unavailable = () => { throw error; };
+    return { getItem: unavailable, setItem: unavailable };
+  }
+}
 
-    bwipjs.toCanvas(destinationCanvas, { text: code, bcid: 'pdf417compact' });
-
-    destinationCanvasWrapper.appendChild(destinationCanvas);
-    destinationCanvasWrapper.appendChild(descriptionParagraph);
-
-    qrCodesWrapper.appendChild(destinationCanvasWrapper);
+/**
+ * Wires up the navigation between the screens.
+ */
+function setupTabs(onChange: (screen: string) => void) {
+  const tabs = Array.prototype.slice.call(document.querySelectorAll('[data-screen]')) as HTMLButtonElement[];
+  tabs.forEach(tab => {
+    tab.onclick = () => {
+      tabs.forEach(other => {
+        const selected = other === tab;
+        other.setAttribute('aria-current', selected ? 'page' : 'false');
+        byId(other.getAttribute('data-screen')!).hidden = !selected;
+      });
+      onChange(tab.getAttribute('data-screen')!);
+    };
   });
 }
 
+function loadSetupCodes(codes: string[]) {
+  const wrapper = byId('qrHelpers');
+  codes.forEach(code => {
+    const figure = document.createElement('figure');
+    const canvas = document.createElement('canvas');
+    const caption = document.createElement('figcaption');
+
+    caption.textContent = code;
+    bwipjs.toCanvas(canvas, { text: code, bcid: 'pdf417compact', scale: 3 });
+
+    figure.appendChild(canvas);
+    figure.appendChild(caption);
+    wrapper.appendChild(figure);
+  });
+}

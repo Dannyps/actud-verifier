@@ -25,6 +25,25 @@ npm run serve
 
 Changes done to the code are reloaded live. The tool is loaded on http://localhost:8080
 
+## Saving scans
+
+`npm run build:altair` produces a build which saves every code received from the scanner, or pasted by hand, to `api/scans.php`, including codes which cannot be read. The example code is not saved. Scans wait in the browser's storage until the server confirms them. Other builds, such as the one on GitHub Pages, save nothing.
+
+`bash deploy/altair.sh` (or `npm run deploy:altair`) builds the app and installs it at https://altair.dannyps.net/internal/actud/, behind the `/internal` login. It creates the `actud` database on the host's PostgreSQL server if needed. It requires SSH access to `altair` as root.
+
+Re-scans are not kept. A warning appears when an invoice, identified by its seller and number, has been scanned before. Unreadable codes are also stored only once each.
+
+The **History** tab lists stored invoices, filtered by invoice year and by a search in the seller or buyer tax number, document number, ATCUD or notes. Its totals subtract credit notes and leave out cancelled documents.
+
+**Enlarge** on an invoice, or **Show QR codes** in the history, opens the new QR code in a dialog. The left and right arrow keys move through the invoices.
+
+The scans are in the `scans` table of that database. PostgreSQL derives typed invoice columns, such as `invoice_date` and `gross_total`, from the scanned code, before any correction. They are empty for unreadable codes. To list the invoices of one year:
+
+```sql
+SELECT invoice_date, seller_nif, invoice_no, gross_total FROM scans
+WHERE invoice_date >= '2026-01-01' AND invoice_date < '2027-01-01';
+```
+
 ## Scanner setup
 
 The app reads from a serial port at 9600 baud, using the Web Serial API. This requires a supporting browser and a secure context (localhost or HTTPS).
@@ -36,10 +55,10 @@ The following sequence got a HOLYHAH 2D wireless scanner with a USB receiver wor
 3. Switch it to virtual serial port mode.
 4. Set the terminator to CR. The app only processes a code once it receives a carriage return.
 
-Then click **Use Serial Port** and select the scanner's port.
+Then click **Connect scanner** and select the scanner's port.
 
 ## Troubleshooting
 
-The **Serial Debug** button shows the traffic received from the serial port, as text and hex, along with connection events. It keeps the latest 1000 entries.
+The **Serial debug** tab shows the traffic received from the serial port, as text and hex, along with connection events. It keeps the latest 1000 entries.
 
 If the port opens but no `RX` entries appear when scanning, no data is reaching the app. With the scanner above, this came with 3 beeps on every scan, and the setup sequence fixed it.

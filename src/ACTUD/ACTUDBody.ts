@@ -191,8 +191,9 @@ export class ACTUDBody {
 	public get TaxCountryRegion(): string {
 		return this._TaxCountryRegion?.country ?? 'Unknown';
 	}
-	public get TaxCountryRegionCode(): string | undefined {
-		return this._TaxCountryRegion?.a2;
+	public get TaxCountryRegionCode(): string {
+		// A document without a VAT rate to report has no region, which is encoded as "0".
+		return this._TaxCountryRegion?.a2 ?? '0';
 	}
 	public set TaxCountryRegion(value: string) {
 		if (value == '0') {

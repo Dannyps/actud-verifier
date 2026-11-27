@@ -7,6 +7,12 @@ import { InvalidArgumentCheckError } from "./errors/InvalidArgumentCheckError";
 import { ACTUDOptions } from "./ACTUD";
 import { Country, ISO3166 } from "./validators/iso-3166";
 
+/** The Azores and Madeira are tax regions of their own, which ISO 3166 does not list as countries. */
+const autonomousRegions: Record<string, Country> = {
+	"PT-AC": { country: "Portugal (Açores)", a2: "PT-AC", a3: "PRT", code: 620 },
+	"PT-MA": { country: "Portugal (Madeira)", a2: "PT-MA", a3: "PRT", code: 620 }
+};
+
 export class ACTUDBody {
 
 	private _options: ACTUDOptions | null;
@@ -200,6 +206,8 @@ export class ACTUDBody {
 			// No caso de documento sem indicação da taxa de IVA, que deva constar na tabela 4.2, 4.3 ou 4.4 do SAF-T(PT), preencher com «0» (I1:0).
 			// TODO: add check for other I* fields.
 			this._TaxCountryRegion = undefined;
+		} else if (Object.prototype.hasOwnProperty.call(autonomousRegions, value)) {
+			this._TaxCountryRegion = autonomousRegions[value];
 		} else {
 			try {
 				this._TaxCountryRegion = new ISO3166().findCountryByAlpha2Code(value);

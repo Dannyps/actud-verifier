@@ -41,6 +41,32 @@ describe("processing a scanned code", () => {
         expect(result.correctedCode).toContain("*I1:0*");
     });
 
+    test("replaces a foreign tax region when all VAT is at mainland rates", () => {
+        const result = processScan(code("100000061").replace("I1:PT*I7:17.90*I8:4.12", "I1:GN*I5:25.40*I6:3.30*I7:3.58*I8:0.82"));
+
+        expect(result.correctedCode).toContain("*I1:PT*");
+        expect(result.corrections).toEqual([{ label: "Espaço Fiscal", before: "Guinea", after: "Portugal" }]);
+    });
+
+    test.each([["I1:FR*I7:100.00*I8:20.00"], ["I1:ES*I2:10.00"]])("keeps the foreign tax region of %s", fields => {
+        const result = processScan(code("100000061").replace("I1:PT*I7:17.90*I8:4.12", fields));
+
+        expect(result.correctedCode).toContain(`*${fields.split("*")[0]}*`);
+    });
+
+    test.each([["PT-AC"], ["PT-MA"]])("accepts the tax region %s", region => {
+        const result = processScan(code("100000061").replace("I1:PT", `I1:${region}`));
+
+        expect(result.correctedCode).toContain(`*I1:${region}*`);
+    });
+
+    test("keeps the fields of other tax regions, without adding their VAT again", () => {
+        const regions = "I1:PT*I2:1.00*J1:PT-AC*J7:10.00*J8:1.60*K1:PT-MA*K2:5.00";
+        const result = processScan(code("100000061").replace("I1:PT*I7:17.90*I8:4.12", regions));
+
+        expect(result.correctedCode).toContain(`*${regions}*N:`);
+    });
+
     test("throws on a code which is not an ACTUD", () => {
         expect(() => processScan("hello")).toThrow();
     });

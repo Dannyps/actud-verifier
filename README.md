@@ -59,6 +59,8 @@ The following sequence got a HOLYHAH 2D wireless scanner with a USB receiver wor
 
 Then click **Connect scanner** and select the scanner's port.
 
+**Quick setup**, on the **Scanner setup** tab, shows the code for each of these steps one at a time. The tab also lists the other setup codes.
+
 ## Troubleshooting
 
 The **Serial debug** tab shows the traffic received from the serial port, as text and hex, along with connection events. It keeps the latest 1000 entries.

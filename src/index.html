@@ -48,6 +48,7 @@
           <li>Select <strong>Connect scanner</strong> and choose its serial port.</li>
           <li>Scan the QR code on the invoice.</li>
         </ol>
+        <button type="button" class="button button-small" data-setup-open>Set up the scanner</button>
       </div>
       <p id="archiveStatus" class="muted" role="status" hidden></p>
       <div id="result" aria-live="polite" hidden></div>
@@ -121,10 +122,14 @@
     </section>
 
     <section id="setupScreen" class="card" hidden>
-      <h2>Scanner setup codes</h2>
-      <p class="muted">Scan a code to send that command to your scanner. Support varies between models, and
-        <code>%%Restore</code> may erase your settings.</p>
-      <div id="qrHelpers" class="setup-grid"></div>
+      <div class="card-head">
+        <h2>Scanner setup codes</h2>
+        <button type="button" class="button button-primary button-small" data-setup-open>Quick setup</button>
+      </div>
+      <p class="muted">Codes from the scanner's manual. Scan one to change that setting; the scanner beeps once. To use this
+        page, scan <strong>Virtual serial port</strong> once: the other factory defaults already work. Factory reset puts it
+        back in USB HID mode.</p>
+      <div id="qrHelpers"></div>
     </section>
 
     <section id="debugScreen" class="card" hidden>
@@ -141,6 +146,22 @@
       <div id="serialDebugLog"></div>
     </section>
   </main>
+
+  <dialog id="setupDialog" aria-labelledby="setupTitle">
+    <div class="card-head">
+      <div>
+        <h2 id="setupTitle"></h2>
+        <p id="setupText" class="muted"></p>
+      </div>
+      <button id="setupClose" class="button button-small" type="button">Close</button>
+    </div>
+    <div id="setupDialogCode" class="qr"></div>
+    <div class="qr-nav">
+      <button id="setupPrevious" class="button" type="button" aria-label="Previous step">←</button>
+      <span id="setupPosition" role="status"></span>
+      <button id="setupNext" class="button" type="button" aria-label="Next step">→</button>
+    </div>
+  </dialog>
 
   <dialog id="qrDialog" aria-labelledby="qrTitle">
     <div class="card-head">

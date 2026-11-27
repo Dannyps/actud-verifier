@@ -9,6 +9,9 @@ import { QrDialog } from './qr/QrDialog';
 import { processScan, ScanResult } from './scan/processScan';
 import { SellerNames } from './sellers/SellerNames';
 import { ConnectionState, SerialConnection } from './serial/SerialConnection';
+import { renderSetupCodes } from './setup/renderSetupCodes';
+import { setupGroups } from './setup/setupCodes';
+import { SetupDialog } from './setup/SetupDialog';
 
 "use strict";
 
@@ -17,18 +20,6 @@ declare const SCAN_API: string;
 const retryMs = 30000;
 
 const exampleCode = "A:500000000*B:*C:PT*D:FT*E:N*F:20201123*G:FAC 1/19*H:0*I1:PT*I7:17.90*I8:4.12*N:4.12*O:22.02*Q:LJT/*R:2648";
-
-const setupCodes = [
-  '%%Batt',
-  '%%Restore',
-  '$Set#Lang^11',
-  '%%ALLTIMSET',
-  '%%ALLTIM01',
-  '%%ALLTIM02',
-  '%%ALLTIM03',
-  '%%ALLTIM04',
-  '%%ALLTIM05',
-  '%%ALLTIM06'];
 
 const statusTexts: Record<ConnectionState, string> = {
   disconnected: 'Not connected',
@@ -163,7 +154,10 @@ window.onload = function () {
       history?.reload();
     }
   });
-  loadSetupCodes(setupCodes);
+  renderSetupCodes(byId('qrHelpers'), setupGroups);
+  const setupDialog = new SetupDialog();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-setup-open]'),
+    (button: HTMLButtonElement) => button.onclick = () => setupDialog.open());
 
   byId('noticeClose').onclick = () => notice.hidden = true;
   byId('serialDebugClear').onclick = () => log.clear();
@@ -270,21 +264,5 @@ function setupTabs(onChange: (screen: string) => void) {
       });
       onChange(tab.getAttribute('data-screen')!);
     };
-  });
-}
-
-function loadSetupCodes(codes: string[]) {
-  const wrapper = byId('qrHelpers');
-  codes.forEach(code => {
-    const figure = document.createElement('figure');
-    const canvas = document.createElement('canvas');
-    const caption = document.createElement('figcaption');
-
-    caption.textContent = code;
-    bwipjs.toCanvas(canvas, { text: code, bcid: 'pdf417compact', scale: 3 });
-
-    figure.appendChild(canvas);
-    figure.appendChild(caption);
-    wrapper.appendChild(figure);
   });
 }

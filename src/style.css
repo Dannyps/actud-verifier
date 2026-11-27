@@ -502,7 +502,8 @@ select, input[type="search"] {
 
 #qrCode { cursor: zoom-in; }
 
-#qrDialog {
+#qrDialog,
+#setupDialog {
   width: min(34rem, calc(100vw - 2rem), calc(100vh - 14rem));
   min-width: min(20rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
@@ -513,7 +514,8 @@ select, input[type="search"] {
   color: var(--text);
 }
 
-#qrDialog::backdrop { background: rgb(0 0 0 / 0.7); }
+#qrDialog::backdrop,
+#setupDialog::backdrop { background: rgb(0 0 0 / 0.7); }
 
 .qr-nav {
   display: flex;
@@ -521,7 +523,8 @@ select, input[type="search"] {
   gap: 0.5rem;
 }
 
-#qrPosition { margin: 0 auto; }
+#qrPosition,
+#setupPosition { margin: 0 auto; }
 
 #qrMessage:empty { display: none; }
 
@@ -540,16 +543,36 @@ select, input[type="search"] {
 
 /* Setup codes */
 
+#setupDialogCode canvas {
+  max-width: 16rem;
+  margin: 0 auto;
+}
+
+.setup-group { margin-top: 1.75rem; }
+
+.setup-group h3,
+.setup-group summary {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.setup-group summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.setup-group > p { margin: 0.25rem 0 0; }
+
 .setup-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1.5rem;
-  margin-top: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 1rem;
+  margin-top: 0.75rem;
 }
 
 .setup-grid figure {
   margin: 0;
-  padding: 1.5rem 1rem 0.75rem;
+  padding: 1rem 0.75rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: #fff;
@@ -557,8 +580,48 @@ select, input[type="search"] {
   text-align: center;
 }
 
+.setup-grid figure.setup-caution { border-color: #e7a29b; }
+
 .setup-grid canvas {
   max-width: 100%;
+}
+
+.setup-grid figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+
+.setup-grid figcaption code {
+  color: #5b6773;
+  font-size: 0.75rem;
+}
+
+.setup-flags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.setup-flag {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: #e8edf2;
+  color: #33414f;
+  font-size: 0.7rem;
+}
+
+.setup-flag-page {
+  background: #d7f0e6;
+  color: #0b6b57;
+}
+
+.setup-flag-caution {
+  background: #fde2e0;
+  color: #a2261b;
 }
 
 /* Serial debug */

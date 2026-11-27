@@ -75,6 +75,14 @@
             </select>
           </fieldset>
           <fieldset>
+            <legend>Scanned</legend>
+            <select id="historyScanned" aria-label="Scanned">
+              <option value="">All</option>
+              <option value="no">Not scanned</option>
+              <option value="yes">Scanned</option>
+            </select>
+          </fieldset>
+          <fieldset>
             <legend>Search</legend>
             <select id="historyField" aria-label="Search in">
               <option value="">All fields</option>
@@ -102,7 +110,7 @@
             <thead>
               <tr>
                 <th>Data</th><th>Emitente</th><th>Adquirente</th><th>Documento</th><th>Tipo</th>
-                <th class="num">Imposto</th><th class="num">Total</th><th></th>
+                <th class="num">Imposto</th><th class="num">Total</th><th>Scanned</th><th></th>
               </tr>
             </thead>
             <tbody id="historyRows"></tbody>
@@ -147,7 +155,9 @@
       <button id="qrPrevious" class="button" type="button" aria-label="Previous invoice">←</button>
       <span id="qrPosition" role="status"></span>
       <button id="qrNext" class="button" type="button" aria-label="Next invoice">→</button>
+      <button id="qrScanned" class="button button-primary" type="button" hidden>Scanned, →</button>
     </div>
+    <p id="qrMessage" class="muted tiny" role="status"></p>
   </dialog>
 </body>
 

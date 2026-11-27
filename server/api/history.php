@@ -1,5 +1,5 @@
 <?php
-// Lists stored scans, filtered by invoice year and a search text. Must only be served behind a login.
+// Lists stored scans, filtered by invoice year, a search text and whether they were marked as scanned. Must only be served behind a login.
 declare(strict_types=1);
 
 const PAGE_SIZE = 100;
@@ -27,11 +27,13 @@ $year = $param('year');
 $field = $param('field');
 $search = str_replace("\0", '', $param('q'));
 $offset = $param('offset');
+$scanned = $param('scanned');
 
 if (
     ($year !== '' && !preg_match('/^[1-9]\d{3}$/', $year))
     || ($field !== '' && !in_array($field, SEARCHABLE, true))
     || ($offset !== '' && !preg_match('/^\d{1,9}$/', $offset))
+    || !in_array($scanned, ['', 'yes', 'no'], true)
     || strlen($search) > 200 || preg_match('//u', $search) !== 1
 ) {
     reply(400, ['error' => 'The filter is not valid.']);
@@ -50,6 +52,10 @@ if ($search !== '') {
     // The search is literal: its wildcard characters are escaped.
     $pattern = '%' . addcslashes($search, '\\%_') . '%';
     array_push($values, ...array_fill(0, count($columns), $pattern));
+}
+if ($scanned !== '') {
+    // Unreadable codes cannot be marked, so they are not listed as waiting to be.
+    $conditions[] = $scanned === 'yes' ? 'scanned' : 'valid AND NOT scanned';
 }
 $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
 
@@ -81,9 +87,11 @@ try {
     )[0];
     $rows = $select(
         "SELECT to_char(scanned_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"scannedAt\",
+                to_char(scanned_on AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"scannedOn\",
                 valid, raw, error, invoice_date AS \"invoiceDate\", seller_nif AS \"sellerNif\",
                 buyer_nif AS \"buyerNif\", invoice_no AS \"invoiceNo\", doc_type AS \"docType\",
-                doc_status AS \"docStatus\", tax_total AS \"taxTotal\", gross_total AS \"grossTotal\"
+                doc_status AS \"docStatus\", tax_total AS \"taxTotal\", gross_total AS \"grossTotal\",
+                (SELECT name FROM sellers WHERE nif = seller_nif) AS \"sellerName\"
          FROM scans $where
          ORDER BY invoice_date DESC NULLS LAST, scanned_at DESC, id
          LIMIT " . PAGE_SIZE . ' OFFSET ' . (int) $offset,

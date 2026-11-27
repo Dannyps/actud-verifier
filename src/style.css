@@ -503,7 +503,7 @@ select, input[type="search"] {
 #qrCode { cursor: zoom-in; }
 
 #qrDialog {
-  width: min(34rem, calc(100vw - 2rem), calc(100vh - 12rem));
+  width: min(34rem, calc(100vw - 2rem), calc(100vh - 14rem));
   min-width: min(20rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   padding: 1.25rem;
@@ -518,12 +518,24 @@ select, input[type="search"] {
 .qr-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.5rem;
 }
 
+#qrPosition { margin: 0 auto; }
+
+#qrMessage:empty { display: none; }
+
 .qr-nav .button {
-  min-width: 5rem;
+  min-width: 4rem;
   font-size: 1.25rem;
+}
+
+.seller-name {
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* Setup codes */

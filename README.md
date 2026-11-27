@@ -33,9 +33,11 @@ Changes done to the code are reloaded live. The tool is loaded on http://localho
 
 Re-scans are not kept. A warning appears when an invoice, identified by its seller and number, has been scanned before. Unreadable codes are also stored only once each.
 
-The **History** tab lists stored invoices, filtered by invoice year and by a search in the seller or buyer tax number, document number, ATCUD or notes. Its totals subtract credit notes and leave out cancelled documents.
+The **History** tab lists stored invoices, filtered by invoice year, by whether they were marked as scanned, and by a search in the seller or buyer tax number, document number, ATCUD or notes. Its totals subtract credit notes and leave out cancelled documents.
 
-**Enlarge** on an invoice, or **Show QR codes** in the history, opens the new QR code in a dialog. The left and right arrow keys move through the invoices.
+**Enlarge** on an invoice, or **Show QR codes** in the history, opens the new QR code in a dialog. The left and right arrow keys move through the invoices. **Scanned, →** marks the invoice on screen as scanned, with the date, and moves to the next one. The history shows that date and can be filtered by it.
+
+Seller names are looked up by the server with the seller's tax number and cached in the `sellers` table. It asks the European Commission's [VIES](https://ec.europa.eu/taxation_customs/vies/) first, which needs no key but only knows sellers registered for VAT there. [NIF.pt](https://www.nif.pt/api/) is optionally asked about the rest, within its free plan's limits. To store its API key on the host, run `bash deploy/set-nifpt-key.sh`.
 
 The scans are in the `scans` table of that database. PostgreSQL derives typed invoice columns, such as `invoice_date` and `gross_total`, from the scanned code, before any correction. They are empty for unreadable codes. To list the invoices of one year:
 

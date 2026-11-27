@@ -82,8 +82,41 @@ DROP INDEX IF EXISTS scans_invoice;
 CREATE UNIQUE INDEX IF NOT EXISTS scans_invoice_once ON scans (seller_nif, invoice_no);
 CREATE UNIQUE INDEX IF NOT EXISTS scans_unreadable_once ON scans (md5(btrim(raw, E' \t\r\n'))) WHERE NOT valid;
 
--- The web server may add and read scans, but never change or delete them.
+-- Whether the invoice has been marked as scanned, and when. Invoices stored before this existed count as
+-- scanned, so they are marked once, when the columns are added.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = current_schema() AND table_name = 'scans' AND column_name = 'scanned') THEN
+        ALTER TABLE scans
+            ADD COLUMN scanned    boolean NOT NULL DEFAULT false,
+            ADD COLUMN scanned_on timestamptz,
+            ADD CONSTRAINT scans_scanned_on CHECK (scanned = (scanned_on IS NOT NULL));
+        UPDATE scans SET scanned = true, scanned_on = now() WHERE valid;
+    END IF;
+END $$;
+
+-- Seller names from VIES or NIF.pt. A name is NULL when none was found; either way, it is asked again after retry_after.
+CREATE TABLE IF NOT EXISTS sellers (
+    nif         text        PRIMARY KEY,
+    name        text,
+    retry_after timestamptz NOT NULL
+);
+
+GRANT SELECT, INSERT, UPDATE ON sellers TO "www-data";
+
+-- A single row: the earliest time NIF.pt may be asked again, to respect its quota.
+CREATE TABLE IF NOT EXISTS nifpt_throttle (
+    only_row boolean     PRIMARY KEY DEFAULT true CHECK (only_row),
+    next_at  timestamptz NOT NULL
+);
+INSERT INTO nifpt_throttle (next_at) VALUES (now()) ON CONFLICT DO NOTHING;
+
+GRANT SELECT, UPDATE ON nifpt_throttle TO "www-data";
+
+-- The web server may add and read scans, and mark them as scanned, but never change anything else or delete them.
 GRANT SELECT, INSERT ON scans TO "www-data";
+GRANT UPDATE (scanned, scanned_on) ON scans TO "www-data";
 
 -- altair makes this role read-only by default. Lift that in this database only.
 ALTER ROLE "www-data" IN DATABASE actud SET default_transaction_read_only = off;

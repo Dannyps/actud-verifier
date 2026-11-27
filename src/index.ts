@@ -4,8 +4,10 @@ import { ArchiveStatus, InvoiceId, ScanArchive, ScanRecord } from './archive/Sca
 import { scanResultToHTML } from './ACTUD/view/ACTUD.view';
 import { SerialDebugLog } from './debug/SerialDebugLog';
 import { HistoryView } from './history/HistoryView';
+import { markScanned } from './qr/markScanned';
 import { QrDialog } from './qr/QrDialog';
 import { processScan, ScanResult } from './scan/processScan';
+import { SellerNames } from './sellers/SellerNames';
 import { ConnectionState, SerialConnection } from './serial/SerialConnection';
 
 "use strict";
@@ -48,10 +50,14 @@ window.onload = function () {
 
   const log = new SerialDebugLog(byId('serialDebugLog'), byId<HTMLInputElement>('serialDebugAutoScroll'));
   let connectionState: ConnectionState = 'disconnected';
-  const qrDialog = new QrDialog();
+  const qrDialog = new QrDialog(SCAN_API
+    ? invoice => markScanned(SCAN_API.replace(/[^/]*$/, 'mark.php'), invoice)
+    : null);
   /** The invoices read on this page, without repetitions, for cycling through their QR codes. */
   const readCodes: string[] = [];
   let currentCode = 0;
+  /** Needs the backend, so builds without one show no names. */
+  const sellers = SCAN_API ? new SellerNames(SCAN_API.replace(/[^/]*$/, 'seller.php')) : null;
 
   const connection = new SerialConnection(log, {
     onState: state => {
@@ -86,6 +92,8 @@ window.onload = function () {
     }
     resultWrapper.hidden = false;
     emptyState.hidden = true;
+    sellers?.prioritise(result.invoice.sellerVatNumber);
+    sellers?.fill(resultWrapper);
   }
 
   const archive = SCAN_API
@@ -141,11 +149,13 @@ window.onload = function () {
       // Shown again without being saved.
       handleCode(row.raw, null);
       document.querySelector<HTMLButtonElement>('[data-screen="scanScreen"]')!.click();
-    }, (list, index) => qrDialog.open(list, index))
+    }, (list, index) => qrDialog.open(list, index), rows => sellers?.fill(rows))
     : null;
   document.querySelector<HTMLButtonElement>('[data-screen="historyScreen"]')!.hidden = !history;
   // Builds with a backend are served from the internal area, next to its list of services.
   ['servicesLink', 'servicesSeparator', 'logoutLink'].forEach(id => byId(id).hidden = !SCAN_API);
+
+  byId('qrDialog').addEventListener('close', () => history?.refreshMarked());
 
   setupTabs(screen => {
     log.scrollToEnd();

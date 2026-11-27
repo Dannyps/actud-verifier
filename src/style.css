@@ -123,6 +123,18 @@ code {
 .sep { color: var(--head-muted); opacity: 0.6; }
 .status { color: var(--head-muted); font-size: 13px; }
 
+.status-battery {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--head-muted);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.status-battery.battery-low { color: #ffb4a9; font-weight: 600; }
+
 .status::before {
   content: "";
   display: inline-block;
@@ -514,8 +526,12 @@ select, input[type="search"] {
   color: var(--text);
 }
 
+/* Hides whatever is behind, so that the scanner can only read the code in the dialog. */
 #qrDialog::backdrop,
-#setupDialog::backdrop { background: rgb(0 0 0 / 0.7); }
+#setupDialog::backdrop {
+  background: rgb(0 0 0 / 0.96);
+  backdrop-filter: blur(24px);
+}
 
 .qr-nav {
   display: flex;
@@ -566,43 +582,39 @@ select, input[type="search"] {
 .setup-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  gap: 1rem;
+  gap: 0.5rem;
   margin-top: 0.75rem;
 }
 
-.setup-grid figure {
-  margin: 0;
-  padding: 1rem 0.75rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  color: #17212b;
-  text-align: center;
-}
-
-.setup-grid figure.setup-caution { border-color: #e7a29b; }
-
-.setup-grid canvas {
-  max-width: 100%;
-}
-
-.setup-grid figcaption {
+.setup-code {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.3rem;
-  margin-top: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.setup-grid figcaption code {
-  color: #5b6773;
+.setup-code:hover { border-color: var(--accent); }
+
+.setup-code.setup-caution { border-color: #e7a29b; }
+
+.setup-code code {
+  color: var(--muted);
   font-size: 0.75rem;
 }
+
+.setup-flags:empty { display: none; }
 
 .setup-flags {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.3rem;
 }
 

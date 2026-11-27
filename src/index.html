@@ -24,6 +24,7 @@
       <button type="button" data-screen="debugScreen" aria-current="false">Serial debug</button>
     </nav>
     <div class="connection">
+      <button id="batteryStatus" type="button" class="status-battery" hidden>Battery ?</button>
       <span id="connectionStatus" class="status" data-state="disconnected" role="status">Not connected</span>
       <button id="serialPortActivator" class="button button-primary button-small" type="button" disabled>Connect scanner</button>
       <a id="logoutLink" class="button button-small button-bar" href="/logout.html" hidden>Log out</a>
@@ -126,7 +127,7 @@
         <h2>Scanner setup codes</h2>
         <button type="button" class="button button-primary button-small" data-setup-open>Quick setup</button>
       </div>
-      <p class="muted">Codes from the scanner's manual. Scan one to change that setting; the scanner beeps once. To use this
+      <p class="muted">Codes from the scanner's manual. Select one to show it, then scan it to change that setting; the scanner beeps once. To use this
         page, scan <strong>Virtual serial port</strong> once: the other factory defaults already work. Factory reset puts it
         back in USB HID mode.</p>
       <div id="qrHelpers"></div>
@@ -156,7 +157,7 @@
       <button id="setupClose" class="button button-small" type="button">Close</button>
     </div>
     <div id="setupDialogCode" class="qr"></div>
-    <div class="qr-nav">
+    <div id="setupNav" class="qr-nav">
       <button id="setupPrevious" class="button" type="button" aria-label="Previous step">←</button>
       <span id="setupPosition" role="status"></span>
       <button id="setupNext" class="button" type="button" aria-label="Next step">→</button>

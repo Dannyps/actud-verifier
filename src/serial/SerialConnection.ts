@@ -14,6 +14,7 @@ type Session = {
 type Handlers = {
   onState: (state: ConnectionState) => void,
   onLine: (line: string) => void,
+  onBattery: (percent: number) => void,
   onProblem: (message: string) => void
 };
 
@@ -75,7 +76,8 @@ export class SerialConnection {
         port.readable.pipeTo(debugTap.writable).catch(() => { }),
         debugTap.readable.pipeTo(textDecoder.writable).catch(() => { })
       ]);
-      const reader = textDecoder.readable.pipeThrough(new TransformStream(new LineBreakTransformer())).getReader();
+      const lines = new LineBreakTransformer(percent => this.handlers.onBattery(percent));
+      const reader = textDecoder.readable.pipeThrough(new TransformStream(lines)).getReader();
       this.session = { port, reader, pipeClosed };
       this.handlers.onState('connected');
 

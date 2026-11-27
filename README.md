@@ -59,7 +59,9 @@ The following sequence got a HOLYHAH 2D wireless scanner with a USB receiver wor
 
 Then click **Connect scanner** and select the scanner's port.
 
-**Quick setup**, on the **Scanner setup** tab, shows the code for each of these steps one at a time. The tab also lists the other setup codes.
+While connected, select **Battery** next to the connection status and scan the code shown to update the level. The scanner's answer is not read or saved as an invoice.
+
+**Quick setup**, on the **Scanner setup** tab, shows the code for each of these steps one at a time. The tab also lists the other setup codes; select one to show it on its own.
 
 ## Troubleshooting
 

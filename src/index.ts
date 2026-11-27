@@ -11,7 +11,7 @@ import { SellerNames } from './sellers/SellerNames';
 import { ConnectionState, SerialConnection } from './serial/SerialConnection';
 import { renderSetupCodes } from './setup/renderSetupCodes';
 import { setupGroups } from './setup/setupCodes';
-import { SetupDialog } from './setup/SetupDialog';
+import { batteryCode, SetupDialog } from './setup/SetupDialog';
 
 "use strict";
 
@@ -37,6 +37,16 @@ window.onload = function () {
   const notice = byId('notice');
   const connectButton = byId<HTMLButtonElement>('serialPortActivator');
   const status = byId('connectionStatus');
+  const battery = byId<HTMLButtonElement>('batteryStatus');
+  const setupDialog = new SetupDialog();
+  battery.onclick = () => setupDialog.openBattery();
+
+  function showBattery(percent: number | null) {
+    battery.textContent = percent === null ? 'Battery ?' : `Battery ${percent}%`;
+    battery.title = (percent === null ? '' : `Reported by the scanner at ${new Date().toLocaleTimeString()}. `)
+      + 'Show the code which asks for the level.';
+    battery.classList.toggle('battery-low', percent !== null && percent <= 20);
+  }
   const manualInput = byId<HTMLTextAreaElement>('manualInput');
 
   const log = new SerialDebugLog(byId('serialDebugLog'), byId<HTMLInputElement>('serialDebugAutoScroll'));
@@ -57,8 +67,17 @@ window.onload = function () {
       status.textContent = statusTexts[state];
       connectButton.textContent = state === 'connected' ? 'Disconnect' : 'Connect scanner';
       connectButton.disabled = state === 'connecting';
+      // A level read earlier may no longer hold, or belong to another scanner.
+      battery.hidden = state !== 'connected';
+      if (state !== 'connected') {
+        showBattery(null);
+      }
     },
     onLine: line => handleCode(line, 'scanner'),
+    onBattery: percent => {
+      showBattery(percent);
+      setupDialog.answered(batteryCode);
+    },
     onProblem: message => showNotice('Scanner problem', message)
   });
 
@@ -154,8 +173,7 @@ window.onload = function () {
       history?.reload();
     }
   });
-  renderSetupCodes(byId('qrHelpers'), setupGroups);
-  const setupDialog = new SetupDialog();
+  renderSetupCodes(byId('qrHelpers'), setupGroups, (code, group) => setupDialog.openCode(code, group));
   Array.prototype.forEach.call(document.querySelectorAll('[data-setup-open]'),
     (button: HTMLButtonElement) => button.onclick = () => setupDialog.open());
 

@@ -1,8 +1,14 @@
 import { wrapIndex } from "../qr/QrDialog";
 import { drawSetupCode } from "./renderSetupCodes";
+import { SetupCode, SetupGroup, setupGroups } from "./setupCodes";
+
+type Step = { title: string, code: string, text: string };
+
+/** Asks the scanner to report its battery level. */
+export const batteryCode = '%%Batt';
 
 /** The codes which get a scanner working with this page, in the order to scan them. */
-export const quickSetupSteps = [
+export const quickSetupSteps: Step[] = [
   {
     title: 'Factory reset',
     code: '%%Restore',
@@ -34,6 +40,7 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
  */
 export class SetupDialog {
   private dialog = byId<HTMLDialogElement>('setupDialog');
+  private steps = quickSetupSteps;
   private index = 0;
 
   constructor() {
@@ -48,17 +55,42 @@ export class SetupDialog {
     };
   }
 
+  /** Walks through the quick setup. */
   open() {
+    this.openSteps(quickSetupSteps);
+  }
+
+  /** Shows a single code from the list. */
+  openCode({ code, label, caution }: SetupCode, group: SetupGroup) {
+    const text = [caution ? 'Caution: this erases something.' : '', group.note || ''].join(' ').trim();
+    this.openSteps([{ title: `${group.title}: ${label}`, code, text }]);
+  }
+
+  openBattery() {
+    setupGroups.forEach(group => group.codes.filter(({ code }) => code === batteryCode)
+      .forEach(code => this.openCode(code, group)));
+  }
+
+  /** Closes the dialog if it is only showing this code, once the scanner has answered it. */
+  answered(code: string) {
+    if (this.dialog.open && this.steps.length === 1 && this.steps[0].code === code) {
+      this.dialog.close();
+    }
+  }
+
+  private openSteps(steps: Step[]) {
+    this.steps = steps;
+    byId('setupNav').hidden = steps.length < 2;
     this.show(0);
     this.dialog.showModal();
   }
 
   private show(index: number) {
-    this.index = wrapIndex(index, quickSetupSteps.length);
-    const step = quickSetupSteps[this.index];
+    this.index = wrapIndex(index, this.steps.length);
+    const step = this.steps[this.index];
     byId('setupTitle').textContent = step.title;
     byId('setupText').textContent = step.text;
-    byId('setupPosition').textContent = `Step ${this.index + 1} of ${quickSetupSteps.length}`;
+    byId('setupPosition').textContent = `Step ${this.index + 1} of ${this.steps.length}`;
     const holder = byId('setupDialogCode');
     holder.textContent = '';
     drawSetupCode(holder.appendChild(document.createElement('canvas')), step.code, 8);

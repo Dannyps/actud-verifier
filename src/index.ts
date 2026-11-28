@@ -294,18 +294,34 @@ function localStorageOrNothing(): Pick<Storage, 'getItem' | 'setItem'> {
 }
 
 /**
- * Wires up the navigation between the screens.
+ * Wires up the navigation between the screens. Each one has its own address, such as "#history", so that reloading,
+ * bookmarks and the back button work. The invoice screen, which comes first, has the plain address.
  */
 function setupTabs(onChange: (screen: string) => void) {
   const tabs = Array.prototype.slice.call(document.querySelectorAll('[data-screen]')) as HTMLButtonElement[];
+  const hashOf = (tab: HTMLButtonElement) =>
+    tab === tabs[0] ? '' : `#${tab.getAttribute('data-screen')!.replace(/Screen$/, '')}`;
+
+  function showCurrent() {
+    // Screens which are not offered here cannot be reached by their address either.
+    const current = tabs.filter(tab => !tab.hidden && hashOf(tab) === window.location.hash)[0] || tabs[0];
+    tabs.forEach(tab => {
+      const selected = tab === current;
+      tab.setAttribute('aria-current', selected ? 'page' : 'false');
+      byId(tab.getAttribute('data-screen')!).hidden = !selected;
+    });
+    onChange(current.getAttribute('data-screen')!);
+  }
+
   tabs.forEach(tab => {
     tab.onclick = () => {
-      tabs.forEach(other => {
-        const selected = other === tab;
-        other.setAttribute('aria-current', selected ? 'page' : 'false');
-        byId(other.getAttribute('data-screen')!).hidden = !selected;
-      });
-      onChange(tab.getAttribute('data-screen')!);
+      if (hashOf(tab) !== window.location.hash) {
+        window.history.pushState(null, '', hashOf(tab) || window.location.pathname + window.location.search);
+      }
+      showCurrent();
     };
   });
+  // Also fires when the part after the "#" is edited by hand.
+  window.addEventListener('popstate', showCurrent);
+  showCurrent();
 }

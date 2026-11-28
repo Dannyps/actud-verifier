@@ -1,3 +1,4 @@
+import type { InvoiceId } from '../archive/ScanArchive';
 import type { QrList } from '../qr/QrDialog';
 
 export type HistoryRow = {
@@ -31,6 +32,20 @@ export function historyUrl(base: string, filter: HistoryFilter, offset: number):
     .filter(([, value]) => value)
     .map(([name, value]) => `${name}=${encodeURIComponent(value)}`);
   return params.length ? `${base}?${params.join('&')}` : base;
+}
+
+/** The code of the saved invoice, or null if there is none. */
+export async function findInvoiceCode(base: string, invoice: InvoiceId): Promise<string | null> {
+  const url = `${base}?nif=${encodeURIComponent(invoice.sellerVatNumber)}&number=${encodeURIComponent(invoice.number)}`;
+  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+  if (response.status === 401) {
+    throw new Error('Your login has expired. Reload the page to log in again.');
+  }
+  if (!response.ok) {
+    throw new Error(`The server answered ${response.status}.`);
+  }
+  const page: HistoryPage = await response.json();
+  return page.rows.length ? page.rows[0].raw : null;
 }
 
 const eur = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' });

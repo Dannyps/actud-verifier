@@ -1,5 +1,6 @@
 <?php
-// Lists stored scans, filtered by invoice year, a search text and whether they were marked as scanned. Must only be served behind a login.
+// Lists stored scans, filtered by invoice year, a search text and whether they were marked as scanned, or finds one
+// invoice by its seller and number. Must only be served behind a login.
 declare(strict_types=1);
 
 const PAGE_SIZE = 100;
@@ -28,6 +29,9 @@ $field = $param('field');
 $search = str_replace("\0", '', $param('q'));
 $offset = $param('offset');
 $scanned = $param('scanned');
+// Matched exactly, so they are not trimmed.
+$nif = is_string($_GET['nif'] ?? null) ? $_GET['nif'] : '';
+$number = is_string($_GET['number'] ?? null) ? $_GET['number'] : '';
 
 if (
     ($year !== '' && !preg_match('/^[1-9]\d{3}$/', $year))
@@ -35,12 +39,18 @@ if (
     || ($offset !== '' && !preg_match('/^\d{1,9}$/', $offset))
     || !in_array($scanned, ['', 'yes', 'no'], true)
     || strlen($search) > 200 || preg_match('//u', $search) !== 1
+    || ($nif === '') !== ($number === '')
+    || preg_match('/^[^\x00]{0,200}$/Du', $nif) !== 1 || preg_match('/^[^\x00]{0,200}$/Du', $number) !== 1
 ) {
     reply(400, ['error' => 'The filter is not valid.']);
 }
 
 $conditions = [];
 $values = [];
+if ($nif !== '') {
+    $conditions[] = 'seller_nif = ? AND invoice_no = ?';
+    array_push($values, $nif, $number);
+}
 if ($year !== '') {
     $conditions[] = 'invoice_date >= make_date(?, 1, 1) AND invoice_date <= make_date(?, 12, 31)';
     array_push($values, (int) $year, (int) $year);

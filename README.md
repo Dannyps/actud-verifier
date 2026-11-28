@@ -35,6 +35,8 @@ Re-scans are not kept. A warning appears when an invoice, identified by its sell
 
 The **History** tab lists stored invoices, filtered by invoice year, by whether they were marked as scanned, and by a search in the seller or buyer tax number, document number, ATCUD or notes. Its totals subtract credit notes and leave out cancelled documents.
 
+Each invoice has its own address, ending in `#invoice/<seller tax number>/<number>`, which the address bar shows while the invoice is open. Following it looks the invoice up in the database without saving a new scan. The other screens have addresses too, such as `#history`.
+
 **Enlarge** on an invoice, or **Show QR codes** in the history, opens the new QR code in a dialog. The left and right arrow keys move through the invoices. **Scanned, →** marks the invoice on screen as scanned, with the date, and moves to the next one. The history shows that date and can be filtered by it.
 
 Seller names are looked up by the server with the seller's tax number and cached in the `sellers` table. It asks the European Commission's [VIES](https://ec.europa.eu/taxation_customs/vies/) first, which needs no key but only knows sellers registered for VAT there. [NIF.pt](https://www.nif.pt/api/) is optionally asked about the rest, within its free plan's limits. To store its API key on the host, run `bash deploy/set-nifpt-key.sh`.

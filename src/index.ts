@@ -4,7 +4,8 @@ import { ArchiveStatus, InvoiceId, ScanArchive, ScanRecord } from './archive/Sca
 import { scanResultToHTML } from './ACTUD/view/ACTUD.view';
 import { CameraDialog, canUseCamera } from './camera/CameraDialog';
 import { SerialDebugLog } from './debug/SerialDebugLog';
-import { HistoryView } from './history/HistoryView';
+import { findInvoiceCode, HistoryView } from './history/HistoryView';
+import { invoiceAddress, parseInvoiceAddress } from './navigation/invoiceAddress';
 import { markScanned } from './qr/markScanned';
 import { QrDialog } from './qr/QrDialog';
 import { flashScan } from './scan/flashScan';
@@ -122,6 +123,67 @@ window.onload = function () {
       `Invoice ${invoice.number} from seller ${invoice.sellerVatNumber} was first scanned on ${new Date(firstScannedAt).toLocaleString()}.${outcome}`);
   }
 
+  /** The address of the invoice on screen or being looked up, or '' without one. */
+  let shownInvoice = '';
+  /** The codes of the invoices shown on this page, by address, which need no lookup. */
+  const knownCodes: Record<string, string> = Object.create(null);
+  /** Changes whenever another invoice is wanted, so that a late answer to an earlier lookup is ignored. */
+  let lookup = 0;
+
+  function replaceAddress(address: string) {
+    window.history.replaceState(null, '', address || window.location.pathname + window.location.search);
+  }
+
+  /** The invoice screen's address follows the invoice on it. */
+  function setShownInvoice(address: string) {
+    lookup++;
+    shownInvoice = address;
+    if (!byId('scanScreen').hidden) {
+      replaceAddress(address);
+    }
+  }
+
+  function hideResult() {
+    resultWrapper.hidden = true;
+    resultWrapper.textContent = '';
+    emptyState.hidden = false;
+  }
+
+  /** Shows the invoice named by the address, without saving it as a new scan. */
+  async function openInvoice(address: string, invoice: InvoiceId) {
+    if (knownCodes[address]) {
+      handleCode(knownCodes[address], null);
+      return;
+    }
+    const request = ++lookup;
+    shownInvoice = address;
+    // An earlier invoice must not be mistaken for the one asked for.
+    hideResult();
+    const name = `invoice ${invoice.number} from seller ${invoice.sellerVatNumber}`;
+    showNotice('Opening invoice', `Looking for ${name}…`);
+    let title = 'Invoice not found';
+    let problem = `There is no saved ${name}.`;
+    try {
+      const code = SCAN_API ? await findInvoiceCode(SCAN_API.replace(/[^/]*$/, 'history.php'), invoice) : null;
+      if (request !== lookup) {
+        return;
+      }
+      if (code !== null) {
+        handleCode(code, null);
+        return;
+      }
+    } catch (error) {
+      if (request !== lookup) {
+        return;
+      }
+      title = 'The invoice could not be opened';
+      problem = (error as Error).message;
+    }
+    // The address is kept, so that reloading tries again.
+    shownInvoice = '';
+    showNotice(title, problem);
+  }
+
   /** @param source where the code came from, or null if it must not be saved. */
   function handleCode(code: string, source: ScanRecord['source'] | null) {
     // With a CR+LF terminator, the line feed ends up in front of the following code.
@@ -138,6 +200,9 @@ window.onload = function () {
       const invoice = { sellerVatNumber: result.invoice.sellerVatNumber, number: result.invoice.number };
       record({ valid: true, corrected: result.correctedCode, invoice });
       showResult(result);
+      const address = invoiceAddress(invoice);
+      knownCodes[address] = result.originalCode;
+      setShownInvoice(address);
       if (source) {
         flashScan('Invoice read', invoice.number);
         const key = JSON.stringify(invoice);
@@ -150,9 +215,8 @@ window.onload = function () {
     } catch (error) {
       record({ valid: false, error: error.message });
       // An older invoice must not be mistaken for the one just scanned.
-      resultWrapper.hidden = true;
-      resultWrapper.textContent = '';
-      emptyState.hidden = false;
+      hideResult();
+      setShownInvoice('');
       showNotice('That code could not be read', error.message, code);
     }
   }
@@ -192,7 +256,15 @@ window.onload = function () {
 
   byId('qrDialog').addEventListener('close', () => history?.refreshMarked());
 
-  setupTabs(screen => {
+  setupTabs(() => shownInvoice, screen => {
+    if (screen === 'scanScreen') {
+      const invoice = parseInvoiceAddress(window.location.hash);
+      if (!invoice) {
+        replaceAddress(shownInvoice);
+      } else if (invoiceAddress(invoice) !== shownInvoice) {
+        openInvoice(invoiceAddress(invoice), invoice);
+      }
+    }
     log.scrollToEnd();
     if (screen === 'historyScreen') {
       history?.reload();
@@ -295,16 +367,16 @@ function localStorageOrNothing(): Pick<Storage, 'getItem' | 'setItem'> {
 
 /**
  * Wires up the navigation between the screens. Each one has its own address, such as "#history", so that reloading,
- * bookmarks and the back button work. The invoice screen, which comes first, has the plain address.
+ * bookmarks and the back button work. The invoice screen, which comes first, has the address of its invoice.
  */
-function setupTabs(onChange: (screen: string) => void) {
+function setupTabs(invoiceScreenAddress: () => string, onChange: (screen: string) => void) {
   const tabs = Array.prototype.slice.call(document.querySelectorAll('[data-screen]')) as HTMLButtonElement[];
   const hashOf = (tab: HTMLButtonElement) =>
-    tab === tabs[0] ? '' : `#${tab.getAttribute('data-screen')!.replace(/Screen$/, '')}`;
+    tab === tabs[0] ? invoiceScreenAddress() : `#${tab.getAttribute('data-screen')!.replace(/Screen$/, '')}`;
 
   function showCurrent() {
-    // Screens which are not offered here cannot be reached by their address either.
-    const current = tabs.filter(tab => !tab.hidden && hashOf(tab) === window.location.hash)[0] || tabs[0];
+    // Any other address, including that of a screen which is not offered here, leads to the invoice screen.
+    const current = tabs.slice(1).filter(tab => !tab.hidden && hashOf(tab) === window.location.hash)[0] || tabs[0];
     tabs.forEach(tab => {
       const selected = tab === current;
       tab.setAttribute('aria-current', selected ? 'page' : 'false');
@@ -315,8 +387,9 @@ function setupTabs(onChange: (screen: string) => void) {
 
   tabs.forEach(tab => {
     tab.onclick = () => {
-      if (hashOf(tab) !== window.location.hash) {
-        window.history.pushState(null, '', hashOf(tab) || window.location.pathname + window.location.search);
+      const hash = hashOf(tab);
+      if (hash !== window.location.hash) {
+        window.history.pushState(null, '', hash || window.location.pathname + window.location.search);
       }
       showCurrent();
     };

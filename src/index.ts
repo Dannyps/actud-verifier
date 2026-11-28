@@ -6,6 +6,7 @@ import { SerialDebugLog } from './debug/SerialDebugLog';
 import { HistoryView } from './history/HistoryView';
 import { markScanned } from './qr/markScanned';
 import { QrDialog } from './qr/QrDialog';
+import { flashScan } from './scan/flashScan';
 import { processScan, ScanResult } from './scan/processScan';
 import { SellerNames } from './sellers/SellerNames';
 import { ConnectionState, SerialConnection } from './serial/SerialConnection';
@@ -115,6 +116,7 @@ window.onload = function () {
   const seenInvoices: Record<string, string> = Object.create(null);
 
   function warnDuplicate(invoice: InvoiceId, firstScannedAt: string, outcome = '') {
+    flashScan('Already scanned', invoice.number, true);
     showNotice('Already scanned',
       `Invoice ${invoice.number} from seller ${invoice.sellerVatNumber} was first scanned on ${new Date(firstScannedAt).toLocaleString()}.${outcome}`);
   }
@@ -136,6 +138,7 @@ window.onload = function () {
       record({ valid: true, corrected: result.correctedCode, invoice });
       showResult(result);
       if (source) {
+        flashScan('Invoice read', invoice.number);
         const key = JSON.stringify(invoice);
         if (seenInvoices[key]) {
           warnDuplicate(invoice, seenInvoices[key]);

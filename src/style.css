@@ -557,6 +557,83 @@ select, input[type="search"] {
   font-size: 12px;
 }
 
+/* Confirmation of a read. It lies over the page without getting in the way of it. */
+
+#scanFlash {
+  --flash: #1c8a5a;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#scanFlash.scan-flash-repeated { --flash: #b7791f; }
+
+#scanFlash.scan-flash-show { animation: scan-flash-edge 1.2s ease-out; }
+
+.scan-flash-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100vw - 2rem);
+  padding: 1.5rem 2.5rem;
+  border-radius: 14px;
+  background: var(--flash);
+  color: #fff;
+  font-size: 1.1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.scan-flash-mark {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--flash);
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.scan-flash-show .scan-flash-badge { animation: scan-flash-badge 1.2s ease-out forwards; }
+.scan-flash-show .scan-flash-mark { animation: scan-flash-mark 0.45s cubic-bezier(0.2, 1.8, 0.4, 1); }
+
+@keyframes scan-flash-edge {
+  0% { visibility: visible; box-shadow: inset 0 0 0 0 var(--flash); }
+  15% { box-shadow: inset 0 0 0 14px var(--flash); }
+  100% { visibility: visible; box-shadow: inset 0 0 0 0 var(--flash); }
+}
+
+@keyframes scan-flash-badge {
+  0% { opacity: 0; transform: scale(0.8); }
+  12% { opacity: 1; transform: scale(1.04); }
+  20%, 75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-1rem); }
+}
+
+@keyframes scan-flash-mark {
+  from { transform: scale(0.2); }
+}
+
+/* Only fades, for those who ask for less movement. */
+@media (prefers-reduced-motion: reduce) {
+  .scan-flash-show .scan-flash-badge { animation-name: scan-flash-fade; }
+  .scan-flash-show .scan-flash-mark { animation: none; }
+}
+
+@keyframes scan-flash-fade {
+  0%, 100% { opacity: 0; }
+  12%, 75% { opacity: 1; }
+}
+
 /* Setup codes */
 
 #setupDialogCode canvas {

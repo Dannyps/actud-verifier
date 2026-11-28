@@ -634,6 +634,42 @@ select, input[type="search"] {
   12%, 75% { opacity: 1; }
 }
 
+/* Camera */
+
+.camera-button {
+  width: 100%;
+  padding-block: 0.9rem;
+  font-size: 1.05rem;
+}
+
+#cameraDialog {
+  width: min(34rem, calc(100vw - 1rem));
+  max-height: calc(100vh - 1rem);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+#cameraDialog::backdrop { background: rgb(0 0 0 / 0.85); }
+
+/* The whole picture is shown, as all of it is searched for a code. */
+#cameraVideo {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  border-radius: var(--radius);
+  background: #000;
+}
+
+#cameraMessage { margin: 0.75rem 0; }
+
+#cameraTorch[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 /* Setup codes */
 
 #setupDialogCode canvas {
@@ -766,6 +802,19 @@ select, input[type="search"] {
   .filters { position: static; }
   .topbar { position: static; padding-inline: 0.75rem; }
   main { padding-inline: 0.75rem; }
+}
+
+/* Keeps the camera within reach of the thumb while an invoice is shown. */
+@media (pointer: coarse) {
+  .camera-button {
+    position: fixed;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    left: 0.75rem;
+    z-index: 10;
+    width: calc(100% - 1.5rem);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  main { padding-bottom: 6rem; }
 }
 
 @media (max-width: 48rem) {

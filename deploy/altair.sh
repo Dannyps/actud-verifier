@@ -11,7 +11,7 @@ npm run build:altair
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-cp dist/index.html dist/main.js "$stage/"
+cp -r dist/. "$stage/"
 mkdir "$stage/api"
 cp server/api/*.php "$stage/api/"
 

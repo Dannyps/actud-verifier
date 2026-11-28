@@ -4,12 +4,17 @@ CREATE TABLE IF NOT EXISTS scans (
     scanned_at  timestamptz NOT NULL,
     received_at timestamptz NOT NULL DEFAULT now(),
     saved_by    text        NOT NULL,
-    source      text        NOT NULL CHECK (source IN ('scanner', 'paste')),
+    source      text        NOT NULL CHECK (source IN ('scanner', 'camera', 'paste')),
     raw         text        NOT NULL,
     valid       boolean     NOT NULL,
     error       text,
     corrected   text
 );
+
+-- Tables made before the camera could be used do not allow it as a source.
+ALTER TABLE scans
+    DROP CONSTRAINT IF EXISTS scans_source_check,
+    ADD CONSTRAINT scans_source_check CHECK (source IN ('scanner', 'camera', 'paste'));
 
 -- The helpers below read one value from a code such as "A:500000000*B:*...".
 -- They return NULL for anything unexpected, because an error would stop the scan from being stored.

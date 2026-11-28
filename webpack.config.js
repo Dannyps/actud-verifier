@@ -22,6 +22,10 @@ module.exports = (env = {}) => ({
         ]
       },
       {
+        test: /\.wasm$/,
+        type: 'asset/resource'
+      },
+      {
         test: /\.mustache$/,
         loader: 'raw-loader',
         options: {
@@ -35,6 +39,9 @@ module.exports = (env = {}) => ({
   },
   output: {
     filename: 'main.js',
+    // Files loaded on demand are named after their content, so that a cached one is never outdated.
+    chunkFilename: '[contenthash].js',
+    assetModuleFilename: '[contenthash][ext]',
     path: path.resolve(__dirname, 'dist'),
     clean: true,
   },

@@ -55,7 +55,7 @@ $valid = $scan['valid'] ?? null;
 if (
     !is_string($id) || !preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i', $id)
     || !is_string($scannedAt) || !preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/', $scannedAt) || strtotime($scannedAt) === false
-    || !in_array($source, ['scanner', 'paste'], true)
+    || !in_array($source, ['scanner', 'camera', 'paste'], true)
     || $raw === null || !is_bool($valid)
 ) {
     fail(400, 'The scan is malformed.');

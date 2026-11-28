@@ -27,7 +27,7 @@ Changes done to the code are reloaded live. The tool is loaded on http://localho
 
 ## Saving scans
 
-`npm run build:altair` produces a build which saves every code received from the scanner, or pasted by hand, to `api/scans.php`, including codes which cannot be read. The example code is not saved. Scans wait in the browser's storage until the server confirms them. Other builds, such as the one on GitHub Pages, save nothing.
+`npm run build:altair` produces a build which saves every code received from the scanner, read by the camera or pasted by hand, to `api/scans.php`, including codes which cannot be read. The example code is not saved. Scans wait in the browser's storage until the server confirms them. Other builds, such as the one on GitHub Pages, save nothing.
 
 `bash deploy/altair.sh` (or `npm run deploy:altair`) builds the app and installs it at https://altair.dannyps.net/internal/actud/, behind the `/internal` login. It creates the `actud` database on the host's PostgreSQL server if needed. It requires SSH access to `altair` as root.
 
@@ -45,6 +45,10 @@ The scans are in the `scans` table of that database. PostgreSQL derives typed in
 SELECT invoice_date, seller_nif, invoice_no, gross_total FROM scans
 WHERE invoice_date >= '2026-01-01' AND invoice_date < '2027-01-01';
 ```
+
+## Scanning with a phone
+
+On phones and tablets, **Scan with camera** reads the QR code with the back camera; it is also offered where serial ports are not supported. The app must be served over HTTPS or from localhost, and allowed to use the camera. QR codes which are not from invoices are ignored. The pictures are decoded in the browser by [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), served with the app, and are not sent anywhere.
 
 ## Scanner setup
 

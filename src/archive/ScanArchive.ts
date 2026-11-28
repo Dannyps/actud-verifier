@@ -1,5 +1,5 @@
 export type ScanRecord = {
-  source: 'scanner' | 'paste',
+  source: 'scanner' | 'camera' | 'paste',
   /** The code exactly as it arrived. */
   raw: string,
   valid: boolean,

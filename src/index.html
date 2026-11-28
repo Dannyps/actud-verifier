@@ -42,14 +42,18 @@
     </div>
 
     <section id="scanScreen" class="stack">
+      <button id="cameraButton" type="button" class="button button-primary camera-button" hidden>Scan with camera</button>
       <div id="emptyState" class="card empty">
         <h2>Scan an invoice</h2>
+        <p id="cameraSteps" hidden>Select <strong>Scan with camera</strong> and point it at the QR code on the invoice.</p>
+        <div id="scannerSteps">
         <ol>
           <li>Plug in your scanner or its USB receiver.</li>
           <li>Select <strong>Connect scanner</strong> and choose its serial port.</li>
           <li>Scan the QR code on the invoice.</li>
         </ol>
-        <button type="button" class="button button-small" data-setup-open>Set up the scanner</button>
+        <p><button type="button" class="button button-small" data-setup-open>Set up the scanner</button></p>
+        </div>
       </div>
       <p id="archiveStatus" class="muted" role="status" hidden></p>
       <div id="result" aria-live="polite" hidden></div>
@@ -170,6 +174,16 @@
       <span id="setupPosition" role="status"></span>
       <button id="setupNext" class="button" type="button" aria-label="Next step">→</button>
     </div>
+  </dialog>
+
+  <dialog id="cameraDialog" aria-labelledby="cameraTitle">
+    <div class="card-head">
+      <h2 id="cameraTitle">Scan with camera</h2>
+      <button id="cameraClose" class="button button-small" type="button">Close</button>
+    </div>
+    <video id="cameraVideo" autoplay muted playsinline></video>
+    <p id="cameraMessage" role="status"></p>
+    <button id="cameraTorch" class="button" type="button" aria-pressed="false" hidden>Light</button>
   </dialog>
 
   <dialog id="qrDialog" aria-labelledby="qrTitle">

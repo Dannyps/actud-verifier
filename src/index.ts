@@ -2,6 +2,7 @@ import './style.css';
 import bwipjs from "bwip-js";
 import { ArchiveStatus, InvoiceId, ScanArchive, ScanRecord } from './archive/ScanArchive';
 import { scanResultToHTML } from './ACTUD/view/ACTUD.view';
+import { CameraDialog, canUseCamera } from './camera/CameraDialog';
 import { SerialDebugLog } from './debug/SerialDebugLog';
 import { HistoryView } from './history/HistoryView';
 import { markScanned } from './qr/markScanned';
@@ -156,6 +157,27 @@ window.onload = function () {
     }
   }
 
+  const camera = canUseCamera();
+  const serial = "serial" in navigator;
+  /** Phones and tablets, where the camera is the usual way to scan. */
+  const handheld = camera && window.matchMedia('(pointer: coarse)').matches;
+  const cameraButton = byId<HTMLButtonElement>('cameraButton');
+  cameraButton.hidden = !(handheld || (camera && !serial));
+  if (!cameraButton.hidden) {
+    const cameraDialog = new CameraDialog(code => {
+      handleCode(code, 'camera');
+      window.scrollTo(0, 0);
+    });
+    cameraButton.onclick = () => cameraDialog.open();
+    byId('scannerSteps').hidden = handheld;
+    byId('cameraSteps').hidden = !handheld;
+  }
+  // Without serial ports there is no scanner to connect to or to debug.
+  if (handheld && !serial) {
+    ['connectionStatus', 'serialPortActivator'].forEach(id => byId(id).hidden = true);
+    document.querySelector<HTMLButtonElement>('[data-screen="debugScreen"]')!.hidden = true;
+  }
+
   // The history needs the backend, so builds without one do not offer it.
   const history = SCAN_API
     ? new HistoryView(SCAN_API.replace(/[^/]*$/, 'history.php'), row => {
@@ -219,7 +241,7 @@ window.onload = function () {
     window.addEventListener('online', () => archive.flush());
   }
 
-  if ("serial" in navigator) {
+  if (serial) {
     navigator.serial.addEventListener("connect", () => log.event("Device connected"));
     navigator.serial.addEventListener("disconnect", async (event) => {
       log.event("Device disconnected");
@@ -231,9 +253,9 @@ window.onload = function () {
     });
     connectButton.onclick = () => connectionState === 'connected' ? connection.disconnect() : connection.connect();
     connectButton.disabled = false;
-  } else {
+  } else if (!handheld) {
     status.textContent = 'Serial unavailable';
-    showNotice('Scanners cannot be used here', 'Serial ports are not supported in this browser, or the app is not running in a secure context (localhost or HTTPS). You can still paste a code below.');
+    showNotice('Scanners cannot be used here', `Serial ports are not supported in this browser, or the app is not running in a secure context (localhost or HTTPS). You can still ${camera ? 'use the camera or ' : ''}paste a code below.`);
   }
 };
 

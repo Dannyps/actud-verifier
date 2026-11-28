@@ -27,7 +27,7 @@ Changes done to the code are reloaded live. The tool is loaded on http://localho
 
 ## Saving scans
 
-`npm run build:altair` produces a build which saves every code received from the scanner, read by the camera or pasted by hand, to `api/scans.php`, including codes which cannot be read. The example code is not saved. Scans wait in the browser's storage until the server confirms them. Other builds, such as the one on GitHub Pages, save nothing.
+`npm run build:altair` produces a build which saves every code received from the scanner, read by the camera or pasted by hand, to `api/scans.php`, including codes which cannot be read. The example code is not saved. Scans wait in the browser's storage until the server confirms them. Other builds save nothing.
 
 `bash deploy/altair.sh` (or `npm run deploy:altair`) builds the app and installs it at https://altair.dannyps.net/internal/actud/, behind the `/internal` login. It creates the `actud` database on the host's PostgreSQL server if needed. It requires SSH access to `altair` as root.
 

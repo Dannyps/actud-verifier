@@ -27,9 +27,11 @@ Changes done to the code are reloaded live. The tool is loaded on http://localho
 
 ## Saving scans
 
-`npm run build:altair` produces a build which saves every code received from the scanner, read by the camera or pasted by hand, to `api/scans.php`, including codes which cannot be read. The example code is not saved. Scans wait in the browser's storage until the server confirms them. Other builds save nothing.
+`npm run build:backend` produces a build which saves every code received from the scanner, read by the camera or pasted by hand, to `api/scans.php`, including codes which cannot be read. The example code is not saved. Scans wait in the browser's storage until the server confirms them. Other builds save nothing.
 
-`bash deploy/altair.sh` (or `npm run deploy:altair`) builds the app and installs it at https://altair.dannyps.net/internal/actud/, behind the `/internal` login. It creates the `actud` database on the host's PostgreSQL server if needed. It requires SSH access to `altair` as root.
+To serve that build, put the contents of `dist/` in a folder of a PHP web server, with `server/api/*.php` in its `api/` subfolder. Serve it behind a login that sets `REMOTE_USER`: the API refuses requests without one. The page sends expired sessions to `/login.php`, and, when built with a backend, also links to `/logout.html` and to `../` (a list of other services).
+
+The API connects to a PostgreSQL database named `actud` through the local socket, as the web server's user (`www-data`). Create the database and apply `server/schema.sql` to it with `psql -1 -v ON_ERROR_STOP=1`. The schema can be applied again after every update.
 
 Re-scans are not kept. A warning appears when an invoice, identified by its seller and number, has been scanned before. Unreadable codes are also stored only once each.
 
@@ -39,7 +41,7 @@ Each invoice has its own address, ending in `#invoice/<seller tax number>/<numbe
 
 **Enlarge** on an invoice, or **Show QR codes** in the history, opens the new QR code in a dialog. The left and right arrow keys move through the invoices. **Scanned, →** marks the invoice on screen as scanned, with the date, and moves to the next one. The history shows that date and can be filtered by it.
 
-Seller names are looked up by the server with the seller's tax number and cached in the `sellers` table. It asks the European Commission's [VIES](https://ec.europa.eu/taxation_customs/vies/) first, which needs no key but only knows sellers registered for VAT there. [NIF.pt](https://www.nif.pt/api/) is optionally asked about the rest, within its free plan's limits. To store its API key on the host, run `bash deploy/set-nifpt-key.sh`.
+Seller names are looked up by the server with the seller's tax number and cached in the `sellers` table. It asks the European Commission's [VIES](https://ec.europa.eu/taxation_customs/vies/) first, which needs no key but only knows sellers registered for VAT there. [NIF.pt](https://www.nif.pt/api/) is optionally asked about the rest, within its free plan's limits. To use it, put its API key in `/etc/actud-verifier/nifpt.key`, readable by the web server but not by other users.
 
 The scans are in the `scans` table of that database. PostgreSQL derives typed invoice columns, such as `invoice_date` and `gross_total`, from the scanned code, before any correction. They are empty for unreadable codes. To list the invoices of one year:
 

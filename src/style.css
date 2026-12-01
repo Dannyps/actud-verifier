@@ -1,4 +1,4 @@
-/* Styled after the TAP page of the internal area: plain and neutral, light or dark with the OS. */
+/* Plain and neutral, light or dark with the OS. */
 :root {
   color-scheme: light;
   --bg: #f3f4f6;

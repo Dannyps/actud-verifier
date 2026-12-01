@@ -23,8 +23,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "webpack",
-    "build:altair": "webpack --mode production --devtool false --env scanApi=api/scans.php",
-    "deploy:altair": "bash deploy/altair.sh",
+    "build:backend": "webpack --mode production --devtool false --env scanApi=api/scans.php",
     "watch": "webpack --watch",
     "serve": "webpack serve",
     "test": "jest"

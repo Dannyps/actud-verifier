@@ -128,3 +128,6 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Deployment scripts for one particular server; kept locally, not published.
+/deploy/

@@ -251,7 +251,7 @@ window.onload = function () {
     }, (list, index) => qrDialog.open(list, index), rows => sellers?.fill(rows))
     : null;
   document.querySelector<HTMLButtonElement>('[data-screen="historyScreen"]')!.hidden = !history;
-  // Builds with a backend are served from the internal area, next to its list of services.
+  // Builds with a backend are served behind a login, next to a list of other services.
   ['servicesLink', 'servicesSeparator', 'logoutLink'].forEach(id => byId(id).hidden = !SCAN_API);
 
   byId('qrDialog').addEventListener('close', () => history?.refreshMarked());

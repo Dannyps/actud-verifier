@@ -123,5 +123,5 @@ GRANT SELECT, UPDATE ON nifpt_throttle TO "www-data";
 GRANT SELECT, INSERT ON scans TO "www-data";
 GRANT UPDATE (scanned, scanned_on) ON scans TO "www-data";
 
--- altair makes this role read-only by default. Lift that in this database only.
+-- In case the server makes this role read-only by default, lift that in this database only.
 ALTER ROLE "www-data" IN DATABASE actud SET default_transaction_read_only = off;

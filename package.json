@@ -1,11 +1,8 @@
 {
   "devDependencies": {
     "@babel/preset-typescript": "^7.28.5",
-    "@popperjs/core": "^2.11.8",
-    "@types/bootstrap": "^5.2.10",
     "@types/dom-serial": "^1.0.6",
     "@types/jest": "^30.0.0",
-    "@types/jquery": "^3.5.33",
     "@types/lodash": "^4.17.21",
     "@types/mustache": "^4.2.6",
     "@types/qrcode": "^1.5.6",
@@ -26,6 +23,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "webpack",
+    "build:backend": "webpack --mode production --devtool false --env scanApi=api/scans.php",
     "watch": "webpack --watch",
     "serve": "webpack serve",
     "test": "jest"
@@ -37,7 +35,7 @@
   "description": "",
   "dependencies": {
     "@types/bwip-js": "^3.2.3",
-    "bootstrap": "^5.3.8",
-    "bwip-js": "^4.8.0"
+    "bwip-js": "^4.8.0",
+    "zxing-wasm": "3.1.8"
   }
 }

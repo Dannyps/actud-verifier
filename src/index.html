@@ -1,37 +1,208 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ACTUD Verifier</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#1e3a5c" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#10233a" media="(prefers-color-scheme: dark)" />
 </head>
 
 <body>
-  <header>
-    <div class="bg-dark" id="navbarHeader">
-      <div class="navbar navbar-dark bg-dark box-shadow container">
-        <h1 class="text-white">ACTUD Verifier</h1>
-      </div>
+  <header class="topbar">
+    <div class="crumbs">
+      <a id="servicesLink" class="back" href="../" title="Back to services" hidden>Services</a>
+      <span id="servicesSeparator" class="sep" aria-hidden="true" hidden>/</span>
+      <h1>ACTUD Verifier</h1>
+    </div>
+    <nav class="tabs" aria-label="Screens">
+      <button type="button" data-screen="scanScreen" aria-current="page">Invoice</button>
+      <button type="button" data-screen="historyScreen" aria-current="false" hidden>History</button>
+      <button type="button" data-screen="setupScreen" aria-current="false">Scanner setup</button>
+      <button type="button" data-screen="debugScreen" aria-current="false">Serial debug</button>
+    </nav>
+    <div class="connection">
+      <button id="batteryStatus" type="button" class="status-battery" hidden>Battery ?</button>
+      <span id="connectionStatus" class="status" data-state="disconnected" role="status">Not connected</span>
+      <button id="serialPortActivator" class="button button-primary button-small" type="button" disabled>Connect scanner</button>
+      <a id="logoutLink" class="button button-small button-bar" href="/logout.html" hidden>Log out</a>
+    </div>
   </header>
+
   <main>
-    <section class="jumbotron">
-      <div class="flex-container">
-        <div>
-          <button id="serialPortActivator" disabled="true" type="button">Use Serial Port</button>
-          <button type="button" data-bs-toggle="collapse" data-bs-target="#qrHelpers">
-            Toggle Setup Codes
-          </button>
-          <div id="qrHelpers" class="collapse flex-container"></div>
+    <div id="notice" class="notice" role="alert" hidden>
+      <div>
+        <strong id="noticeTitle"></strong>
+        <p id="noticeMessage"></p>
+        <code id="noticeDetail" hidden></code>
+      </div>
+      <button id="noticeClose" class="button button-small" type="button">Dismiss</button>
+    </div>
+
+    <section id="scanScreen" class="stack">
+      <button id="cameraButton" type="button" class="button button-primary camera-button" hidden>Scan with camera</button>
+      <div id="emptyState" class="card empty">
+        <h2>Scan an invoice</h2>
+        <p id="cameraSteps" hidden>Select <strong>Scan with camera</strong> and point it at the QR code on the invoice.</p>
+        <div id="scannerSteps">
+        <ol>
+          <li>Plug in your scanner or its USB receiver.</li>
+          <li>Select <strong>Connect scanner</strong> and choose its serial port.</li>
+          <li>Scan the QR code on the invoice.</li>
+        </ol>
+        <p><button type="button" class="button button-small" data-setup-open>Set up the scanner</button></p>
         </div>
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr);">
-          <div id="actud"></div>
-          <div id="new-actud"></div>
-          <div id="new-actud-qr"></div>
+      </div>
+      <p id="archiveStatus" class="muted" role="status" hidden></p>
+      <div id="result" aria-live="polite" hidden></div>
+      <details class="card">
+        <summary>No scanner? Paste a code</summary>
+        <form id="manualForm" class="stack">
+          <label for="manualInput">Text of the invoice QR code</label>
+          <textarea id="manualInput" rows="3" spellcheck="false" placeholder="A:…*B:…*C:…"></textarea>
+          <div class="row">
+            <button class="button button-primary" type="submit">Read code</button>
+            <button id="loadExample" class="button" type="button">Try an example</button>
+          </div>
+        </form>
+      </details>
+    </section>
+
+    <section id="historyScreen" class="layout" hidden>
+      <aside class="card filters">
+        <h2>Filters</h2>
+        <form id="historyForm">
+          <fieldset>
+            <legend>Invoice year</legend>
+            <select id="historyYear" aria-label="Invoice year">
+              <option value="">All years</option>
+            </select>
+          </fieldset>
+          <fieldset>
+            <legend>Scanned</legend>
+            <select id="historyScanned" aria-label="Scanned">
+              <option value="">All</option>
+              <option value="no">Not scanned</option>
+              <option value="yes">Scanned</option>
+            </select>
+          </fieldset>
+          <fieldset>
+            <legend>Search</legend>
+            <select id="historyField" aria-label="Search in">
+              <option value="">All fields</option>
+              <option value="seller_nif">NIF do Emitente</option>
+              <option value="buyer_nif">NIF do Adquirente</option>
+              <option value="invoice_no">Número do Documento</option>
+              <option value="atcud">ATCUD</option>
+              <option value="notes">Outras Informações</option>
+            </select>
+            <input id="historySearch" type="search" maxlength="100" autocomplete="off" aria-label="Search text"
+              placeholder="NIF, document number…">
+          </fieldset>
+        </form>
+        <p class="muted tiny">Credit notes are subtracted from the totals. Cancelled documents are not counted.</p>
+      </aside>
+      <div class="results">
+        <div class="toolbar">
+          <p class="summary"><b id="historyCount">—</b> matches · Total <b id="historyGross">—</b> · Imposto
+            <b id="historyTax">—</b></p>
+          <button id="historyQr" class="button button-primary button-small" type="button" disabled>Show QR codes</button>
         </div>
+        <p id="historyStatus" class="muted" role="status"></p>
+        <div class="card table-scroll">
+          <table class="history">
+            <thead>
+              <tr>
+                <th>Data</th><th>Emitente</th><th>Adquirente</th><th>Documento</th><th>Tipo</th>
+                <th class="num">Imposto</th><th class="num">Total</th><th>Scanned</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="historyRows"></tbody>
+          </table>
+        </div>
+        <button id="historyMore" class="button" type="button" hidden>Load more</button>
       </div>
     </section>
+
+    <section id="setupScreen" class="card" hidden>
+      <div class="card-head">
+        <h2>Scanner setup codes</h2>
+        <button type="button" class="button button-primary button-small" data-setup-open>Quick setup</button>
+      </div>
+      <p class="muted">Codes from the scanner's manual. Select one to show it, then scan it to change that setting; the scanner beeps once. To use this
+        page, scan <strong>Virtual serial port</strong> once: the other factory defaults already work. Factory reset puts it
+        back in USB HID mode.</p>
+      <div id="qrHelpers"></div>
+    </section>
+
+    <section id="debugScreen" class="card" hidden>
+      <div class="card-head">
+        <div>
+          <h2>Serial traffic</h2>
+          <p class="muted">Everything received from the port, as text and hex.</p>
+        </div>
+        <div class="row">
+          <label class="check"><input id="serialDebugAutoScroll" type="checkbox" checked> Auto-scroll</label>
+          <button id="serialDebugClear" class="button button-small" type="button">Clear</button>
+        </div>
+      </div>
+      <div id="serialDebugLog"></div>
+    </section>
   </main>
-  <div id="error-wrapper"></div>
+
+  <div id="scanFlash" aria-hidden="true">
+    <div class="scan-flash-badge">
+      <span id="scanFlashMark" class="scan-flash-mark"></span>
+      <strong id="scanFlashTitle"></strong>
+      <span id="scanFlashDetail"></span>
+    </div>
+  </div>
+
+  <dialog id="setupDialog" aria-labelledby="setupTitle">
+    <div class="card-head">
+      <div>
+        <h2 id="setupTitle"></h2>
+        <p id="setupText" class="muted"></p>
+      </div>
+      <button id="setupClose" class="button button-small" type="button">Close</button>
+    </div>
+    <div id="setupDialogCode" class="qr"></div>
+    <div id="setupNav" class="qr-nav">
+      <button id="setupPrevious" class="button" type="button" aria-label="Previous step">←</button>
+      <span id="setupPosition" role="status"></span>
+      <button id="setupNext" class="button" type="button" aria-label="Next step">→</button>
+    </div>
+  </dialog>
+
+  <dialog id="cameraDialog" aria-labelledby="cameraTitle">
+    <div class="card-head">
+      <h2 id="cameraTitle">Scan with camera</h2>
+      <button id="cameraClose" class="button button-small" type="button">Close</button>
+    </div>
+    <video id="cameraVideo" autoplay muted playsinline></video>
+    <p id="cameraMessage" role="status"></p>
+    <button id="cameraTorch" class="button" type="button" aria-pressed="false" hidden>Light</button>
+  </dialog>
+
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <div class="card-head">
+      <div>
+        <h2 id="qrTitle"></h2>
+        <p id="qrDetails" class="muted"></p>
+      </div>
+      <button id="qrClose" class="button button-small" type="button">Close</button>
+    </div>
+    <div id="qrDialogCode" class="qr"></div>
+    <div class="qr-nav">
+      <button id="qrPrevious" class="button" type="button" aria-label="Previous invoice">←</button>
+      <span id="qrPosition" role="status"></span>
+      <button id="qrNext" class="button" type="button" aria-label="Next invoice">→</button>
+      <button id="qrScanned" class="button button-primary" type="button" hidden>Scanned, →</button>
+    </div>
+    <p id="qrMessage" class="muted tiny" role="status"></p>
+  </dialog>
 </body>
 
 </html>

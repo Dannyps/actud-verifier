@@ -2,7 +2,7 @@ import { InvalidACTUDError } from "./errors/InvalidACTUDError";
 import { ACTUDBody } from "./ACTUDBody";
 
 /**
- * Find docs at {@link https://www.softseguro.pt/Files/ETCODEQR.pdf#page=7}
+ * Find docs at {@link https://info.portaldasfinancas.gov.pt/en/tax-information/doing-business/invoicing-and-accounting-systems/qr-code/Documents/qr-code-technical-specifications.pdf}
  */
 class ACTUD {
 
@@ -37,6 +37,12 @@ class ACTUD {
 		"R": "CertificateNumber",
 		"S": "Comment"
 	};
+
+	/** The fields of a second and third tax region (J1 to J8 and K1 to K8), kept as scanned. */
+	private readonly _otherRegions: Record<string, string> = {};
+	public get otherRegions(): Readonly<Record<string, string>> {
+		return this._otherRegions;
+	}
 
 	public get body(): ACTUDBody {
 		return this._body;
@@ -81,6 +87,9 @@ class ACTUD {
 				(this.body as any)[this.optionalKeys[key]] = dict[key];
 		});
 
+		Object.keys(dict).filter(key => /^[JK][1-8]$/.test(key)).sort()
+			.forEach(key => this._otherRegions[key] = dict[key]);
+
 		if (isMissingARequiredValue) {
 			this._isValid = false;
 			if (!options?.ignoreErrors)
@@ -110,6 +119,7 @@ class ACTUD {
 		if (b.Vat2) raw += `I6:${b.Vat2.toFixed(2)}*`;
 		if (b.Vat3Base) raw += `I7:${b.Vat3Base.toFixed(2)}*`;
 		if (b.Vat3) raw += `I8:${b.Vat3.toFixed(2)}*`;
+		for (const [key, value] of Object.entries(this._otherRegions)) raw += `${key}:${value}*`;
 		if (b.NotTaxable) raw += `L:${b.NotTaxable.toFixed(2)}*`;
 		if (b.StampTax) raw += `M:${b.StampTax.toFixed(2)}*`;
 		raw += `N:${b.TaxPayable.toFixed(2)}*`;

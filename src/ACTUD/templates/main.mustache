@@ -1,113 +1,71 @@
-{{#isValid}}
-<table>
-    <thead>
-        <tr>
-            <th>Description</th>
-            <th>Field</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>NIF do Emitente</td>
-            <td>{{actud.body.SellerVatNumber}}</td>
-        </tr>
-        <tr>
-            <td>NIF do Adquirente</td>
-            <td>{{actud.body.BuyerVatNumber}}</td>
-        </tr>
-        <tr>
-            <td>País do Adquirente</td>
-            <td>{{actud.body.BuyerCountry}}</td>
-        </tr>
-        <tr>
-            <td>Tipo de Documento</td>
-            <td>{{actud.body.InvoiceType}}</td>
-        </tr>
-        <tr>
-            <td>Estado do Documento</td>
-            <td>{{actud.body.InvoiceStatus}}</td>
-        </tr>
-        <tr>
-            <td>Data do Documento</td>
-            <td>{{#formatDate}}{{actud.body.InvoiceDate}}{{/formatDate}}</td>
-        </tr>
-        <tr>
-            <td>Identificação Única do Documento</td>
-            <td>{{actud.body.InvoiceNo}}</td>
-        </tr>
-        <tr>
-            <td>ACTUD</td>
-            <td>{{actud.body.ACTUD}}</td>
-        </tr>
-        <tr>
-            <td>Espaço Fiscal</td>
-            <td>{{actud.body.TaxCountryRegion}}</td>
-        </tr>
-        <tr>
-            <td>Base Tributável Isenta de IVA (0%)</td>
-            <td>{{#formatCurrency}}{{actud.body.VatExtemptTaxableBase}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Base Tributável à Taxa Reduzida (6%)</td>
-            <td>{{#formatCurrency}}{{actud.body.Vat1Base}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Total de IVA à Taxa Reduzida (6%)</td>
-            <td>{{#formatCurrency}}{{actud.body.Vat1}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Base Tributável à Taxa Intermédia (13%)</td>
-            <td>{{#formatCurrency}}{{actud.body.Vat2Base}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Total de IVA à Taxa Intermédia (13%)</td>
-            <td>{{#formatCurrency}}{{actud.body.Vat2}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Base Tributável à Taxa Normal (23%)</td>
-            <td>{{#formatCurrency}}{{actud.body.Vat3Base}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Total de IVA à Taxa Normal (23%)</td>
-            <td>{{#formatCurrency}}{{actud.body.Vat3}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Valor não tributável</td>
-            <td>{{#formatCurrency}}{{actud.body.NotTaxable}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Imposto do Selo</td>
-            <td>{{#formatCurrency}}{{actud.body.StampTax}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Total de Imposto</td>
-            <td>{{#formatCurrency}}{{actud.body.TaxPayable}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Total do Documento</td>
-            <td>{{#formatCurrency}}{{actud.body.GrossTotal}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Retenções na fonte</td>
-            <td>{{#formatCurrency}}{{actud.body.WithholdingTaxAmount}}{{/formatCurrency}}</td>
-        </tr>
-        <tr>
-            <td>Hash</td>
-            <td>{{actud.body.Hash}}</td>
-        </tr>
-        <tr>
-            <td>Número do Certificado</td>
-            <td>{{actud.body.CertificateNumber}}</td>
-        </tr>
-        <tr>
-            <td>Outras Informações</td>
-            <td>{{actud.body.Comment}}</td>
-        </tr>
-    </tbody>
-</table>
-{{/isValid}}
-{{^isValid}}
-<p>Not valid</p>
-{{/isValid}}
-<p>Input: <code>{{actud.rawInput}}</code></p>
-<p>Regenerated Input: <code>{{actud.regeneratedInput}}</code></p>
+<div class="result-grid">
+  <div class="stack">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <p class="muted">{{invoice.type}} · {{invoice.date}}</p>
+          <h2>{{invoice.number}}</h2>
+          <p class="seller-name" data-seller="{{invoice.sellerVatNumber}}"></p>
+        </div>
+        <span class="badge">{{invoice.status}}</span>
+      </div>
+      <dl class="stats">
+        <div class="stat stat-main"><dt>Total</dt><dd>{{invoice.total}}</dd></div>
+        <div class="stat"><dt>Imposto</dt><dd>{{invoice.tax}}</dd></div>
+        <div class="stat"><dt>NIF do Emitente</dt><dd>{{invoice.sellerVatNumber}}</dd></div>
+        <div class="stat"><dt>NIF do Adquirente</dt><dd>{{invoice.buyerVatNumber}}</dd></div>
+      </dl>
+      {{#hasVatLines}}
+      <table>
+        <thead><tr><th>Taxa de IVA</th><th class="num">Base</th><th class="num">IVA</th></tr></thead>
+        <tbody>
+          {{#invoice.vatLines}}
+          <tr><td>{{rate}}</td><td class="num">{{base}}</td><td class="num">{{vat}}</td></tr>
+          {{/invoice.vatLines}}
+        </tbody>
+      </table>
+      {{/hasVatLines}}
+    </article>
+
+    <details class="card">
+      <summary>All fields</summary>
+      <table>
+        <tbody>
+          {{#invoice.fields}}
+          <tr><th scope="row">{{label}}</th><td class="num">{{value}}</td></tr>
+          {{/invoice.fields}}
+        </tbody>
+      </table>
+    </details>
+
+    <details class="card">
+      <summary>Raw codes</summary>
+      <div class="code-block">
+        <div class="code-head"><span>Scanned</span><button type="button" class="button button-small" data-copy="originalCode">Copy</button></div>
+        <code id="originalCode">{{originalCode}}</code>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>Re-encoded</span><button type="button" class="button button-small" data-copy="correctedCode">Copy</button></div>
+        <code id="correctedCode">{{correctedCode}}</code>
+      </div>
+    </details>
+  </div>
+
+  <aside class="card qr-card">
+    <h3>New QR code</h3>
+    <p class="muted">Scan it with the e-Fatura app.</p>
+    <div id="qrCode" class="qr"></div>
+    <button type="button" class="button" data-qr-open>Enlarge</button>
+    {{#hasCorrections}}
+    <h4>Values changed</h4>
+    <ul class="changes">
+      {{#corrections}}
+      <li><span>{{label}}</span><span><del>{{before}}</del> → <strong>{{after}}</strong></span></li>
+      {{/corrections}}
+    </ul>
+    {{/hasCorrections}}
+    {{^hasCorrections}}
+    <p class="muted">No values were changed.</p>
+    {{/hasCorrections}}
+  </aside>
+</div>
